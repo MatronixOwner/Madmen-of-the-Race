@@ -117,10 +117,36 @@ export_exe() {
 	ls -la build/windows
 }
 
+smoke_headless() {
+	# Запуск без окна: проверяет загрузку сцен, GDScript, физику.
+	timeout 180 ./godot --headless --path . --quit-after 300 2>&1 | tail -60
+	local rc=${PIPESTATUS[0]}
+	# 0 — норма, 124 — таймаут (зависание тоже плохо)
+	if [ "$rc" -ne 0 ]; then
+		echo "Headless-запуск завершился с кодом $rc"
+		return 1
+	fi
+}
+
+smoke_render() {
+	# Запуск с программным рендером: компилирует шейдеры, ловит их ошибки.
+	command -v xvfb-run >/dev/null || { echo "xvfb-run нет, пропускаю"; return 0; }
+	timeout 240 xvfb-run --auto-servernum ./godot --path . \
+		--rendering-driver opengl3 --resolution 640x360 --quit-after 180 \
+		2>&1 | tail -80
+	local rc=${PIPESTATUS[0]}
+	if [ "$rc" -ne 0 ]; then
+		echo "Рендер-запуск завершился с кодом $rc"
+		return 1
+	fi
+}
+
 step "Установка Godot" install_godot
 step "Шаблоны экспорта" install_templates
 step "Импорт проекта" import_project
 step "Проверка сцен" verify_scripts
+step "Смоук-тест (без окна)" smoke_headless
+step "Смоук-тест (рендер)" smoke_render
 step "Экспорт EXE" export_exe
 
 echo "::notice::Сборка успешна"

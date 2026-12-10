@@ -50,7 +50,9 @@ func _ready() -> void:
 	top_level = true
 	if _spring != null:
 		_spring.spring_length = distance
-		_spring.add_excluded_object(get_rid() if target != null else RID())
+		# Исключаем кузов машины, чтобы камера не цеплялась за него.
+		if target is CollisionObject3D:
+			_spring.add_excluded_object((target as CollisionObject3D).get_rid())
 
 
 func _physics_process(delta: float) -> void:
