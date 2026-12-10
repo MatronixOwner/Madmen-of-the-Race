@@ -90,12 +90,16 @@ install_templates() {
 	unzip -o -q templates.tpz
 	echo "Содержимое templates/:"
 	ls templates | head -20
-	mkdir -p "$HOME/.local/share/godot/export_templates"
-	mv "templates/${GODOT_VERSION}.stable" "$HOME/.local/share/godot/export_templates/"
-	ls "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable" | head -20
+	# .tpz распаковывается плоско в templates/ — версию создаём сами
+	TPL_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+	mkdir -p "$TPL_DIR"
+	mv templates/* "$TPL_DIR"/
+	ls "$TPL_DIR" | grep -E "windows" || true
 	# Windows-шаблоны обязательны для экспорта
-	ls "$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable" \
-		| grep -q "windows_release_x86_64.exe"
+	if ! ls "$TPL_DIR" | grep -q "windows_release_x86_64.exe"; then
+		echo "Нет windows_release_x86_64.exe в шаблонах"
+		return 1
+	fi
 }
 
 import_project() {
