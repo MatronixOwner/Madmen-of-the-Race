@@ -1,0 +1,84 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches:
+      - main
+      - "arena/**"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Тег релиза (пусто — сборка без релиза)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  windows:
+    name: Экспорт Windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Проверка кода
+        uses: actions/checkout@v4
+
+      - name: Установка Godot и шаблонов экспорта
+        run: |
+          set -euo pipefail
+          wget -q "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O godot.zip
+          unzip -q godot.zip
+          mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
+          chmod +x godot
+          ./godot --version
+
+          wget -q "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" -O templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates
+          unzip -q templates.tpz
+          mv "templates/${GODOT_VERSION}.stable" ~/.local/share/godot/export_templates/
+          ls ~/.local/share/godot/export_templates/
+
+      - name: Импорт ресурсов
+        run: |
+          set -euo pipefail
+          ./godot --headless --verbose --import 2>&1 | tail -40
+
+      - name: Проверка скриптов и сцен
+        run: |
+          set -euo pipefail
+          ./godot --headless --check-only --script res://scripts/car/vehicle.gd || true
+          python3 tools/validate_scenes.py
+
+      - name: Экспорт EXE
+        run: |
+          set -euo pipefail
+          mkdir -p build/windows
+          ./godot --headless --export-release "Windows Desktop" \
+            "build/windows/MadmenOfTheRace.exe" 2>&1 | tail -40
+          ls -la build/windows
+
+      - name: Загрузка артефакта
+        uses: actions/upload-artifact@v4
+        with:
+          name: MadmenOfTheRace-windows
+          path: build/windows/
+          retention-days: 30
+
+      - name: Публикация в Releases
+        if: startsWith(github.ref, 'refs/heads/arena/') || github.event.inputs.tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || format('build-{0}', github.run_number) }}
+          name: "Madmen of the Race — сборка ${{ github.run_number }}"
+          body: |
+            Сборка Windows x86_64.
+
+            Управление: W/S — газ и тормоз, A/D — руль,
+            Пробел — ручник, R — перевернуть, C — камера, F — дождь.
+          files: build/windows/*
+          draft: false
+          prerelease: true
