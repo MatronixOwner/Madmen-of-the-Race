@@ -26,31 +26,55 @@ step() {
 GODOT_VERSION="${GODOT_VERSION:-4.7.2}"
 BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable"
 
+# Ожидаемый размер файла из GitHub API (сверяем после скачивания).
+remote_size() {
+	local asset="$1"
+	gh api "repos/godotengine/godot-builds/releases/tags/${GODOT_VERSION}-stable" \
+		--jq ".assets[] | select(.name==\"${asset}\") | .size" 2>/dev/null || echo 0
+}
+
+local_size() {
+	if [ -f "$1" ]; then stat -c %s "$1"; else echo 0; fi
+}
+
 download() {
-	local url="$1" out="$2"
-	# Качаем с докачкой: обрыв на середине не начинает заново.
-	# -C - продолжает с места остановки, --speed-limit отсекает зависания.
+	local url="$1" out="$2" asset="$3"
+	local expected=""
+	expected="$(remote_size "$asset")"
+	echo "Ожидаемый размер ${asset}: ${expected:-неизвестен} байт"
+
 	local attempt=1
-	local ok=0
-	while [ "$attempt" -le 12 ]; do
-		echo "Попытка $attempt: $out"
-		if curl -fL --http1.1 -C - \
-			--connect-timeout 25 \
-			--speed-limit 2048 --speed-time 60 \
-			-o "$out" "$url"; then
-			ok=1
-			break
+	while [ "$attempt" -le 25 ]; do
+		# -C - докачивает с места обрыва; -sS убирает прогресс-бар,
+		# чтобы в логе оставались только ошибки.
+		curl -fL -sS --http1.1 -C - \
+			--connect-timeout 25 --speed-limit 1024 --speed-time 90 \
+			-o "$out" "$url" && true
+
+		local have=""
+		have="$(local_size "$out")"
+		echo "Попытка $attempt: есть $have байт"
+
+		if [ "$expected" != "0" ] && [ "$have" = "$expected" ]; then
+			echo "Размер совпал."
+			return 0
 		fi
-		echo "Обрыв, докачиваю..."
+		if [ "$expected" = "0" ] && [ "$have" -gt 0 ] && \
+			unzip -t -q "$out" >/dev/null 2>&1; then
+			echo "Архив целый."
+			return 0
+		fi
 		attempt=$((attempt + 1))
-		sleep 3
+		sleep 2
 	done
-	[ "$ok" -eq 1 ] || { echo "Не удалось скачать $url"; return 1; }
-	ls -l "$out"
+
+	echo "Скачать не удалось: $url (получено $(local_size "$out") из ${expected:-?})"
+	return 1
 }
 
 install_godot() {
-	download "${BASE}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" godot.zip
+	download "${BASE}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" godot.zip \
+		"Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
 	unzip -o -q godot.zip
 	mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot
 	chmod +x godot
@@ -58,7 +82,8 @@ install_godot() {
 }
 
 install_templates() {
-	download "${BASE}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" templates.tpz
+	download "${BASE}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" templates.tpz \
+		"Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
 	# .tpz — это zip; проверяем целостность перед распаковкой
 	echo "Проверка целостности архива..."
 	unzip -t -q templates.tpz >/dev/null || { echo "Архив битый"; return 1; }
