@@ -9,7 +9,7 @@ uniform float density : hint_range(10.0, 400.0) = 160.0;
 uniform float streak_length : hint_range(0.5, 8.0) = 3.2;
 uniform float opacity : hint_range(0.0, 1.0) = 0.28;
 uniform vec3 rain_color : source_color = vec3(0.75, 0.82, 0.9);
-uniform vec2 wind : hint_range(-1.0, 1.0) = vec2(0.25, 0.1);
+uniform vec2 wind = vec2(0.25, 0.1);
 
 varying vec3 world_pos;
 

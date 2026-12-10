@@ -11,7 +11,7 @@ signal engine_stalled
 
 @export_group("Масса и кузов")
 ## Полная масса машины, кг.
-@export var mass: float = 1380.0
+@export var vehicle_mass: float = 1380.0
 ## Центр масс ниже геометрического центра (стабильность), м.
 @export var center_of_mass_offset: Vector3 = Vector3(0, -0.28, 0)
 ## Аэродинамическое сопротивление.
@@ -80,6 +80,7 @@ var _wheel_nodes: Array[Node3D] = []
 
 
 func _ready() -> void:
+	mass = vehicle_mass
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = center_of_mass_offset
 	if physics_material_override == null:

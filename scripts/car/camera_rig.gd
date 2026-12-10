@@ -117,7 +117,7 @@ func _update_hood(delta: float) -> void:
 	var car: Transform3D = target.global_transform
 	var desired: Vector3 = car * hood_offset
 	global_position = global_position.lerp(desired, 1.0 - exp(-24.0 * delta))
-	var look: Vector3 = (car * (hood_offset + Vector3(0, 0.02, -12))).origin
+	var look: Vector3 = car * (hood_offset + Vector3(0, 0.02, -12))
 	global_transform.basis = Basis.looking_at((look - global_position).normalized(), car.basis.y)
 	_update_fov(clampf(target.speed_kmh / max_speed_kmh, 0.0, 1.2))
 	_apply_shake(delta, 0.6)
@@ -127,7 +127,7 @@ func _update_bumper(delta: float) -> void:
 	var car: Transform3D = target.global_transform
 	var desired: Vector3 = car * bumper_offset
 	global_position = global_position.lerp(desired, 1.0 - exp(-30.0 * delta))
-	var look: Vector3 = (car * (bumper_offset + Vector3(0, 0, -14))).origin
+	var look: Vector3 = car * (bumper_offset + Vector3(0, 0, -14))
 	global_transform.basis = Basis.looking_at((look - global_position).normalized(), car.basis.y)
 	_update_fov(clampf(target.speed_kmh / max_speed_kmh, 0.0, 1.2))
 	_apply_shake(delta, 0.9)
