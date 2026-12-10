@@ -28,9 +28,24 @@ BASE="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERS
 
 download() {
 	local url="$1" out="$2"
-	# -L: редирект на CDN, --http1.1: некоторые CDN ломают HTTP/2 в curl
-	curl -fL --http1.1 --retry 8 --retry-all-errors --retry-delay 3 \
-		--connect-timeout 25 --max-time 900 -o "$out" "$url"
+	# Качаем с докачкой: обрыв на середине не начинает заново.
+	# -C - продолжает с места остановки, --speed-limit отсекает зависания.
+	local attempt=1
+	local ok=0
+	while [ "$attempt" -le 12 ]; do
+		echo "Попытка $attempt: $out"
+		if curl -fL --http1.1 -C - \
+			--connect-timeout 25 \
+			--speed-limit 2048 --speed-time 60 \
+			-o "$out" "$url"; then
+			ok=1
+			break
+		fi
+		echo "Обрыв, докачиваю..."
+		attempt=$((attempt + 1))
+		sleep 3
+	done
+	[ "$ok" -eq 1 ] || { echo "Не удалось скачать $url"; return 1; }
 	ls -l "$out"
 }
 
@@ -45,7 +60,8 @@ install_godot() {
 install_templates() {
 	download "${BASE}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" templates.tpz
 	# .tpz — это zip; проверяем целостность перед распаковкой
-	unzip -t -q templates.tpz | tail -3
+	echo "Проверка целостности архива..."
+	unzip -t -q templates.tpz >/dev/null || { echo "Архив битый"; return 1; }
 	unzip -o -q templates.tpz
 	echo "Содержимое templates/:"
 	ls templates | head -20
