@@ -27,54 +27,10 @@ jobs:
       - name: Проверка кода
         uses: actions/checkout@v4
 
-      - name: Скачать Godot
+      - name: Сборка (Godot + экспорт)
         run: |
-          set -euo pipefail
-          URL="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          echo "Качаю: $URL"
-          curl -fL --retry 5 --retry-all-errors --retry-delay 3 \
-            --connect-timeout 20 -o godot.zip "$URL"
-          ls -la godot.zip
-          unzip -o -q godot.zip
-          ls -la
-          BIN="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
-          test -f "$BIN" || { echo "Нет бинарника $BIN"; ls -la; exit 1; }
-          mv "$BIN" godot
-          chmod +x godot
-          ./godot --version
-
-      - name: Скачать шаблоны экспорта
-        run: |
-          set -euo pipefail
-          URL="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          echo "Качаю: $URL"
-          curl -fL --retry 5 --retry-all-errors --retry-delay 3 \
-            --connect-timeout 20 -o templates.tpz "$URL"
-          ls -la templates.tpz
-          mkdir -p ~/.local/share/godot/export_templates
-          unzip -o -q templates.tpz
-          ls templates | head
-          mv "templates/${GODOT_VERSION}.stable" ~/.local/share/godot/export_templates/
-          ls ~/.local/share/godot/export_templates/
-
-      - name: Импорт ресурсов
-        run: |
-          set -euo pipefail
-          ./godot --headless --verbose --import 2>&1 | tail -40
-
-      - name: Проверка скриптов и сцен
-        run: |
-          set -euo pipefail
-          ./godot --headless --check-only --script res://scripts/car/vehicle.gd || true
-          python3 tools/validate_scenes.py
-
-      - name: Экспорт EXE
-        run: |
-          set -euo pipefail
-          mkdir -p build/windows
-          ./godot --headless --export-release "Windows Desktop" \
-            "build/windows/MadmenOfTheRace.exe" 2>&1 | tail -40
-          ls -la build/windows
+          chmod +x ci/build.sh
+          ./ci/build.sh
 
       - name: Загрузка артефакта
         uses: actions/upload-artifact@v4
