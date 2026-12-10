@@ -155,8 +155,11 @@ smoke_render() {
 	command -v xvfb-run >/dev/null || { echo "xvfb-run нет, пропускаю"; return 0; }
 	local log
 	log="$(mktemp)"
-	timeout 240 xvfb-run --auto-servernum ./godot --path . \
-		--rendering-driver opengl3 --resolution 640x360 --quit-after 180 \
+	# Программный рендер медленный: хватает нескольких кадров,
+	# чтобы скомпилировать все шейдеры.
+	timeout 600 xvfb-run --auto-servernum ./godot --path . \
+		--rendering-driver opengl3 --resolution 320x180 \
+		--quit-after 12 --fixed-fps 5 \
 		>"$log" 2>&1
 	local rc=$?
 	tail -60 "$log"
