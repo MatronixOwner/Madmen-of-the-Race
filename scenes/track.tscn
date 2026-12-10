@@ -1,0 +1,78 @@
+[gd_scene load_steps=14 format=3 uid="uid://btrack01mdr0001"]
+
+[ext_resource type="Script" path="res://scripts/world/track.gd" id="1_track"]
+[ext_resource type="Shader" path="res://shaders/asphalt.gdshader" id="2_asphalt"]
+[ext_resource type="Shader" path="res://shaders/foliage.gdshader" id="3_foliage"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt_albedo.png" id="4_albedo"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt_normal.png" id="5_normal"]
+[ext_resource type="Texture2D" path="res://assets/textures/asphalt_roughness.png" id="6_rough"]
+[ext_resource type="Texture2D" path="res://assets/textures/puddle_noise.png" id="7_puddle"]
+[ext_resource type="PackedScene" path="res://assets/nature/Tree_01_Art.glb" id="8_tree"]
+[ext_resource type="PackedScene" path="res://assets/nature/Tree_02_Art.glb" id="9_tree2"]
+[ext_resource type="PackedScene" path="res://assets/nature/Rock_01_Art.glb" id="10_rock"]
+[ext_resource type="PackedScene" path="res://assets/nature/Bush_01_Art.glb" id="11_bush"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_asphalt"]
+render_priority = 0
+shader = ExtResource("2_asphalt")
+shader_parameter/albedo_tex = ExtResource("4_albedo")
+shader_parameter/normal_tex = ExtResource("5_normal")
+shader_parameter/roughness_tex = ExtResource("6_rough")
+shader_parameter/puddle_noise = ExtResource("7_puddle")
+shader_parameter/uv_scale = 0.35
+shader_parameter/detail_scale = 3.7
+shader_parameter/wetness = 0.0
+shader_parameter/puddle_amount = 0.55
+shader_parameter/puddle_threshold = 0.52
+shader_parameter/dry_tint = Color(0.34, 0.34, 0.35, 1)
+shader_parameter/wet_tint = Color(0.09, 0.095, 0.1, 1)
+shader_parameter/normal_strength = 1.0
+shader_parameter/detail_fade_distance = 90.0
+shader_parameter/ripple_strength = 0.0
+shader_parameter/ripple_speed = 6.0
+shader_parameter/ripple_scale = 22.0
+
+[sub_resource type="StandardMaterial3D" id="Material_ground"]
+albedo_color = Color(0.19, 0.24, 0.12, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="Material_kerb"]
+albedo_color = Color(0.72, 0.72, 0.7, 1)
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="Material_white_line"]
+albedo_color = Color(0.9, 0.9, 0.88, 1)
+roughness = 0.55
+
+[node name="Track" type="Node3D"]
+script = ExtResource("1_track")
+
+[node name="Asphalt" type="MeshInstance3D" parent="."]
+material_override = SubResource("ShaderMaterial_asphalt")
+
+[node name="Ground" type="CSGCombiner3D" parent="."]
+use_collision = true
+
+[node name="GroundPlane" type="CSGBox3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.55, 0)
+size = Vector3(900, 0.6, 900)
+material = SubResource("Material_ground")
+
+[node name="Kerbs" type="MultiMeshInstance3D" parent="."]
+
+[node name="KerbsLeft" type="MultiMeshInstance3D" parent="Kerbs"]
+
+[node name="KerbsRight" type="MultiMeshInstance3D" parent="Kerbs"]
+
+[node name="Lines" type="MultiMeshInstance3D" parent="."]
+
+[node name="Scenery" type="Node3D" parent="."]
+
+[node name="TreeInstances" type="MultiMeshInstance3D" parent="Scenery"]
+
+[node name="GlbProps" type="Node3D" parent="Scenery"]
+
+[node name="Checkpoints" type="Node3D" parent="."]
+
+[node name="CarSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)

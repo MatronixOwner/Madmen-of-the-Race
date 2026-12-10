@@ -1,0 +1,43 @@
+[gd_scene load_steps=6 format=3 uid="uid://bcarp0mdr000001"]
+
+[ext_resource type="Script" path="res://scripts/car/vehicle.gd" id="1_vehicle"]
+[ext_resource type="PackedScene" path="res://assets/cars/hero/car_concept.glb" id="2_model"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_car"]
+friction = 0.85
+bounce = 0.03
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(1.82, 0.9, 4.4)
+
+[sub_resource type="Curve" id="Curve_torque"]
+_data = [Vector2(0, 0.62), 0.0, 0.0, 0, 0, Vector2(0.25, 0.95), 0.0, 0.0, 0, 0, Vector2(0.55, 1.0), 0.0, 0.0, 0, 0, Vector2(0.82, 0.86), 0.0, 0.0, 0, 0, Vector2(1, 0.58), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[node name="CarPlayer" type="RigidBody3D"]
+mass = 1380.0
+gravity_scale = 1.0
+center_of_mass_mode = 1
+center_of_mass = Vector3(0, -0.28, 0)
+physics_material_override = SubResource("PhysicsMaterial_car")
+continuous_cd = true
+max_contacts_reported = 4
+collision_layer = 2
+collision_mask = 1
+angular_damp_mode = 1
+angular_damp = 0.4
+script = ExtResource("1_vehicle")
+torque_curve = SubResource("Curve_torque")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("BoxShape3D_body")
+
+[node name="Model" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, 0)
+
+[node name="CarConcept" parent="Model" instance=ExtResource("2_model")]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="ShadowBlob" type="MeshInstance3D" parent="."]
+cast_shadow = 0
