@@ -117,28 +117,54 @@ export_exe() {
 	ls -la build/windows
 }
 
+# Ищем в выводе Godot признаки реальных сбоев.
+check_log_errors() {
+	local log="$1"
+	local label="$2"
+	# Ошибки скриптов и шейдеров — всегда провал.
+	if grep -qE "SCRIPT ERROR|Parse Error|SHADER ERROR|Failed to load|Cannot open file|Condition \"is_null\(\)\" is true" "$log"; then
+		echo "Найдены ошибки в логе:"
+		grep -nE "SCRIPT ERROR|Parse Error|SHADER ERROR|Failed to load|Cannot open file|is_null" "$log" | head -20
+		return 1
+	fi
+	# Прочие ERROR — выводим, но не валим (Godot шумит на старте)
+	if grep -q "ERROR" "$log"; then
+		echo "Предупреждения в логе $label:"
+		grep -n "ERROR" "$log" | head -15
+	fi
+	return 0
+}
+
 smoke_headless() {
 	# Запуск без окна: проверяет загрузку сцен, GDScript, физику.
-	timeout 180 ./godot --headless --path . --quit-after 300 2>&1 | tail -60
-	local rc=${PIPESTATUS[0]}
+	local log
+	log="$(mktemp)"
+	timeout 180 ./godot --headless --path . --quit-after 300 >"$log" 2>&1
+	local rc=$?
+	tail -40 "$log"
 	# 0 — норма, 124 — таймаут (зависание тоже плохо)
 	if [ "$rc" -ne 0 ]; then
 		echo "Headless-запуск завершился с кодом $rc"
 		return 1
 	fi
+	check_log_errors "$log" "headless"
 }
 
 smoke_render() {
 	# Запуск с программным рендером: компилирует шейдеры, ловит их ошибки.
 	command -v xvfb-run >/dev/null || { echo "xvfb-run нет, пропускаю"; return 0; }
+	local log
+	log="$(mktemp)"
 	timeout 240 xvfb-run --auto-servernum ./godot --path . \
 		--rendering-driver opengl3 --resolution 640x360 --quit-after 180 \
-		2>&1 | tail -80
-	local rc=${PIPESTATUS[0]}
+		>"$log" 2>&1
+	local rc=$?
+	tail -60 "$log"
 	if [ "$rc" -ne 0 ]; then
 		echo "Рендер-запуск завершился с кодом $rc"
 		return 1
 	fi
+	check_log_errors "$log" "render"
 }
 
 step "Установка Godot" install_godot
