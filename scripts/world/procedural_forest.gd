@@ -14,11 +14,11 @@ const SHADER_GRASS := "res://shaders/grass.gdshader"
 
 @export_group("Деревья")
 ## Количество деревьев.
-@export var tree_count: int = 900
+@export var tree_count: int = 1100
 ## Высота ствола, м.
 @export var trunk_height: float = 4.2
 ## Радиус кроны, м.
-@export var crown_radius: float = 2.3
+@export var crown_radius: float = 1.9
 ## Разброс по высоте.
 @export var height_jitter: float = 1.8
 
@@ -28,7 +28,7 @@ const SHADER_GRASS := "res://shaders/grass.gdshader"
 
 @export_group("Трава")
 ## Количество пучков травы (каждый — несколько квадов).
-@export var grass_count: int = 6000
+@export var grass_count: int = 9000
 ## Высота травинки, м.
 @export var grass_height: float = 0.42
 
@@ -126,8 +126,8 @@ func _build_trunks(rng: RandomNumberGenerator) -> void:
 		return
 
 	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.11
-	mesh.bottom_radius = 0.20
+	mesh.top_radius = 0.075
+	mesh.bottom_radius = 0.16
 	mesh.height = 1.0
 	mesh.radial_segments = 6
 	mesh.rings = 1
@@ -173,22 +173,23 @@ func _build_crowns(rng: RandomNumberGenerator) -> void:
 		meshes.append(_make_leaf_clump(1.0, i * 37))
 
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(1.0, 1.0, 1.0)
+	material.albedo_color = Color(0.62, 0.78, 0.42)
 	material.albedo_texture = load(TEX_LEAVES)
 	material.uv1_scale = Vector3(2.2, 2.2, 2.2)
-	material.roughness = 0.9
+	material.roughness = 0.92
 	material.metallic = 0.0
 	material.backlight_enabled = true
-	material.backlight = Color(0.45, 0.55, 0.22)
+	material.backlight = Color(0.22, 0.30, 0.10)
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	material.rim_enabled = true
-	material.rim = 0.35
+	# Вершинные цвета дают затенение внутри кроны и разброс между деревьями
+	material.vertex_color_use_as_albedo = true
 	for m in meshes:
 		m.surface_set_material(0, material)
 
 	var total: int = tree_count * meshes.size()
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
 	mm.mesh = meshes[0]
 	mm.instance_count = total
 
@@ -199,11 +200,23 @@ func _build_crowns(rng: RandomNumberGenerator) -> void:
 		var cr: float = crown_radius * rng.randf_range(0.75, 1.3)
 		# Верхушка кроны — на высоте ствола минус небольшая посадка.
 		var crown_center: Vector3 = pos + Vector3.UP * (h * 0.92)
+		# Каждое дерево чуть своего оттенка — лес не выглядит крашеным
+		var hue_shift: float = rng.randf_range(-0.12, 0.12)
+		var tree_tint := Color(
+			clampf(0.85 + hue_shift, 0.6, 1.0),
+			clampf(0.92 + hue_shift * 0.4, 0.7, 1.0),
+			clampf(0.80 - hue_shift, 0.6, 1.0)
+		)
 		for j in meshes.size():
 			var off: Vector3 = seed_offsets[j] * cr
 			var s: float = cr * rng.randf_range(0.55, 0.85)
 			var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.95, s))
 			mm.set_instance_transform(idx, Transform3D(basis, crown_center + off))
+			# Нижние комки кроны темнее — имитация затенения
+			var depth: float = 0.62 + 0.38 * clampf(0.5 + off.y / maxf(cr, 0.001) * 0.5, 0.0, 1.0)
+			mm.set_instance_color(idx, Color(
+				tree_tint.r * depth, tree_tint.g * depth, tree_tint.b * depth
+			))
 			idx += 1
 
 	_crowns.multimesh = mm
