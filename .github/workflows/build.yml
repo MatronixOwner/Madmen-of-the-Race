@@ -41,6 +41,24 @@ jobs:
             shots/
           retention-days: 30
 
+      - name: Публикация скриншотов в ветку shots
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          [ -d shots ] || { echo "Скриншотов нет"; exit 0; }
+          cd shots
+          find . -name "*.import" -delete
+          ls -la
+          git init -q
+          git config user.name "arena-agent"
+          git config user.email "agent@arena.ai"
+          git checkout -q -b shots
+          git add -A
+          git commit -q -m "Скриншоты сборки ${{ github.run_number }}" || echo "Нечего коммитить"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" shots || echo "Push не удался"
+
       - name: Публикация в Releases
         if: startsWith(github.ref, 'refs/heads/arena/') || github.event.inputs.tag != ''
         uses: softprops/action-gh-release@v2
