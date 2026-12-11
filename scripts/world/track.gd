@@ -285,6 +285,9 @@ func _make_asphalt_material() -> StandardMaterial3D:
 	mat.metallic_specular = 0.45
 	# UV заданы в метрах, поэтому масштаб переводит их в тайлы ~3 м
 	mat.uv1_scale = Vector3(0.35, 0.35, 1.0)
+	# Дорога — плоский лоскут: отсечение задних граней сделало бы её
+	# невидимой сверху при обратном обходе треугольников.
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.texture_repeat = true
 	# albedo-текстуры Godot хранит в sRGB — без этого дорога выходит серой
 	mat.albedo_texture_force_srgb = true
