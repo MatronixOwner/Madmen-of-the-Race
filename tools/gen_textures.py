@@ -362,7 +362,10 @@ def make_leaves_card(size: int = 512, seed: int = 91) -> tuple[np.ndarray, np.nd
 
     # Затухание альфы к краю карты, чтобы не было резкой границы
     alpha *= cluster
-    return np.clip(rgb, 0, 1), np.clip(alpha, 0, 1)
+    # Прозрачные пиксели заливаем цветом листвы: иначе при мип-фильтрации
+    # тёмный фон проступает каймой вокруг листьев.
+    filled = np.where(alpha[..., None] > 0.001, rgb, np.array([0.16, 0.28, 0.09]))
+    return np.clip(filled, 0, 1), np.clip(alpha, 0, 1)
 
 
 def make_grass_tuft_card(size: int = 512, seed: int = 93) -> tuple[np.ndarray, np.ndarray]:
@@ -390,7 +393,10 @@ def make_grass_tuft_card(size: int = 512, seed: int = 93) -> tuple[np.ndarray, n
             col = tint * (0.62 + 0.55 * t)
             rgb[row, x0:x1 + 1] = col
             alpha[row, x0:x1 + 1] = 1.0
-    return np.clip(rgb, 0, 1), np.clip(alpha * 1.5, 0, 1)
+    alpha = np.clip(alpha * 1.5, 0, 1)
+    # Прозрачные участки — цветом травы, без чёрной каймы
+    rgb = np.where(alpha[..., None] > 0.001, rgb, np.array([0.16, 0.26, 0.08]))
+    return np.clip(rgb, 0, 1), alpha
 
 
 def height_to_normal(height: np.ndarray, strength: float = 2.4) -> np.ndarray:
