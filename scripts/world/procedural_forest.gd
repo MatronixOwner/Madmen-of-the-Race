@@ -31,7 +31,7 @@ const TEX_GRASS_CARD := "res://assets/textures/grass_card.png"
 
 @export_group("Трава")
 ## Количество пучков травы (каждый — несколько квадов).
-@export var grass_count: int = 14000
+@export var grass_count: int = 7000
 ## Высота травинки, м.
 @export var grass_height: float = 0.42
 
@@ -347,9 +347,9 @@ func _build_grass(rng: RandomNumberGenerator) -> void:
 	for i in grass_count:
 		# Трава растёт вплотную к дороге и дальше в поле
 		var pos: Vector3 = _sample(rng, 6.4, min_distance + 45.0)
-		var s: float = grass_height * rng.randf_range(1.6, 3.0)
+		var s: float = grass_height * rng.randf_range(1.0, 1.8)
 		var base_yaw: float = rng.randf() * TAU
-		var shade: float = rng.randf_range(0.72, 1.08)
+		var shade: float = rng.randf_range(0.92, 1.15)
 
 		for k in 2:
 			var yaw: float = base_yaw + float(k) * PI * 0.5

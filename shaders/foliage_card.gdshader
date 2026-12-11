@@ -8,14 +8,14 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specula
 uniform sampler2D card_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform float alpha_scissor : hint_range(0.05, 0.9) = 0.38;
 
-uniform vec3 tint : source_color = vec3(1.0, 1.0, 1.0);
+uniform vec3 tint : source_color = vec3(1.55, 1.55, 1.45);
 uniform float wind_strength : hint_range(0.0, 1.0) = 0.10;
 uniform float wind_speed : hint_range(0.0, 5.0) = 1.1;
 uniform float translucency : hint_range(0.0, 2.0) = 0.55;
-uniform float ambient_boost : hint_range(0.0, 1.0) = 0.12;
+uniform float ambient_boost : hint_range(0.0, 1.0) = 0.22;
 
 // Затенение внутри кроны: снизу темнее, сверху светлее
-uniform float depth_shading : hint_range(0.0, 1.0) = 0.55;
+uniform float depth_shading : hint_range(0.0, 1.0) = 0.22;
 
 varying vec3 world_pos;
 varying float height_local;
@@ -48,6 +48,8 @@ void fragment() {
 	// Затенение по глубине кроны: центр и низ темнее
 	float shade = mix(1.0 - depth_shading, 1.0, clamp(height_local * 0.5 + 0.5, 0.0, 1.0));
 	col *= shade;
+	// Компенсация: без неё листва уходит в чёрный
+	col *= 1.35;
 
 	ALBEDO = col;
 	// Небольшая подсветка, чтобы листва не проваливалась в тень
