@@ -10,6 +10,11 @@ extends Node3D
 ## Трасса построена: можно расставлять объекты вдоль неё.
 signal built
 
+const ASPHALT_SHADER := "res://shaders/asphalt.gdshader"
+const TEX_ASPHALT_ALBEDO := "res://assets/textures/asphalt_albedo.png"
+const TEX_ASPHALT_NORMAL := "res://assets/textures/asphalt_normal.png"
+const TEX_ASPHALT_ROUGH := "res://assets/textures/asphalt_roughness.png"
+
 const KERB_HEIGHT := 0.14
 const KERB_WIDTH := 0.55
 const LINE_WIDTH := 0.18
@@ -268,30 +273,23 @@ func _build_asphalt() -> void:
 	_build_asphalt_collision(verts, tri)
 
 
-## Материал асфальта.
-## StandardMaterial3D вместо кастомного шейдера: надёжнее (шейдер
-## давал чёрную дорогу) и даёт те же возможности — PBR, нормали,
-## шероховатость, а мокрость анимируется из Weather.
-func _make_asphalt_material() -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = load("res://assets/textures/asphalt_albedo.png")
-	mat.normal_enabled = true
-	mat.normal_texture = load("res://assets/textures/asphalt_normal.png")
-	mat.normal_scale = 0.85
-	mat.roughness_texture = load("res://assets/textures/asphalt_roughness.png")
-	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
-	mat.roughness = 1.0
-	mat.metallic = 0.0
-	mat.metallic_specular = 0.45
-	# UV заданы в метрах, поэтому масштаб переводит их в тайлы ~3 м
-	mat.uv1_scale = Vector3(0.35, 0.35, 1.0)
-	# Дорога — плоский лоскут: отсечение задних граней сделало бы её
-	# невидимой сверху при обратном обходе треугольников.
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.texture_repeat = true
-	# albedo-текстуры Godot хранит в sRGB — без этого дорога выходит серой
-	mat.albedo_texture_force_srgb = true
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+## Материал асфальта: кастомный шейдер, двусторонний, с текстурами.
+func _make_asphalt_material() -> Material:
+	var shader: Shader = load(ASPHALT_SHADER)
+	if shader == null:
+		var fallback := StandardMaterial3D.new()
+		fallback.albedo_color = Color(0.34, 0.34, 0.35)
+		fallback.cull_mode = BaseMaterial3D.CULL_DISABLED
+		return fallback
+	var mat := ShaderMaterial.new()
+	mat.shader = shader
+	mat.set_shader_parameter("albedo_tex", load(TEX_ASPHALT_ALBEDO))
+	mat.set_shader_parameter("normal_tex", load(TEX_ASPHALT_NORMAL))
+	mat.set_shader_parameter("roughness_tex", load(TEX_ASPHALT_ROUGH))
+	mat.set_shader_parameter("uv_scale", 0.35)
+	mat.set_shader_parameter("normal_strength", 0.8)
+	mat.set_shader_parameter("base_brightness", 1.15)
+	mat.set_shader_parameter("wetness", 0.0)
 	return mat
 
 
