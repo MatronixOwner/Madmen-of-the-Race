@@ -94,6 +94,7 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		return
 	_find_wheel_nodes()
+	_apply_clean_paint()
 
 
 func _build_wheels() -> void:
@@ -112,6 +113,43 @@ func _build_wheels() -> void:
 		w.drive_factor = 0.0 if i < 2 else 0.5
 		w.brake_factor = 0.32 if i < 2 else 0.18
 		wheels.append(w)
+
+
+## Чистая автомобильная краска: заменяет материалы кузова модели.
+## У исходной модели несколько пересекающихся слоёв краски — они дают
+## пятна в рендере.
+func _apply_clean_paint() -> void:
+	if _model == null:
+		return
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.42, 0.015, 0.02)
+	paint.metallic = 0.65
+	paint.roughness = 0.24
+	paint.metallic_specular = 0.6
+	paint.clearcoat_enabled = true
+	paint.clearcoat = 1.0
+	paint.clearcoat_roughness = 0.08
+
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(0.06, 0.08, 0.10, 0.55)
+	glass.metallic = 0.4
+	glass.roughness = 0.06
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	for mi in _model.find_children("*", "MeshInstance3D", true, false):
+		var node: MeshInstance3D = mi as MeshInstance3D
+		if node.mesh == null:
+			continue
+		for i in node.mesh.get_surface_count():
+			var mat: Material = node.mesh.surface_get_material(i)
+			if mat == null:
+				continue
+			var mat_name: String = mat.resource_name.to_lower()
+			if mat_name.contains("paint"):
+				node.set_surface_override_material(i, paint)
+			elif mat_name.contains("glass") or mat_name.contains("window"):
+				node.set_surface_override_material(i, glass)
 
 
 func _find_wheel_nodes() -> void:

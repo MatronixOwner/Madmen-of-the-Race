@@ -73,6 +73,11 @@ func _report_scene() -> void:
 	else:
 		_log("Forest NOT FOUND")
 
+	var track := _main.get_node_or_null("Track") as Track
+	if track != null and _car != null:
+		var d: float = track.distance_to_centerline(_car.global_position)
+		_log("car_to_centerline=%.2f m (полуширина дороги 6.0)" % d)
+
 	var asphalt := _main.get_node_or_null("Track/Asphalt") as MeshInstance3D
 	if asphalt != null and asphalt.mesh != null:
 		_log("asphalt: surfaces=%d size=%s" % [

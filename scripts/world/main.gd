@@ -51,7 +51,7 @@ func _place_car_at_spawn() -> void:
 	if _car == null or _track == null:
 		return
 	var spawn: Transform3D = _track.spawn_transform()
-	_car.global_transform = Transform3D(spawn.basis, spawn.origin + Vector3.UP * 1.2)
+	_car.global_transform = Transform3D(spawn.basis, spawn.origin + Vector3.UP * 0.75)
 	_car.linear_velocity = Vector3.ZERO
 	_car.angular_velocity = Vector3.ZERO
 

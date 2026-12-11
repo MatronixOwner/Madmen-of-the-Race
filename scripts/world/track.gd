@@ -95,12 +95,21 @@ func sample_at(t: float) -> Transform3D:
 	return Transform3D(Basis.looking_at(dir, Vector3.UP), pos)
 
 
-## Начальная позиция машины.
+## Начальная позиция машины: строго центр дороги у старта.
 func spawn_transform() -> Transform3D:
-	var node: Node3D = get_node_or_null("CarSpawn")
-	if node != null:
-		return node.global_transform
-	return sample_at(0.0)
+	return sample_at(0.004)
+
+
+## Расстояние от точки до центральной линии трассы, м.
+func distance_to_centerline(point: Vector3) -> float:
+	var best: float = INF
+	if _curve_points.is_empty():
+		return best
+	for i in _curve_points.size():
+		var d: float = point.distance_to(_curve_points[i])
+		if d < best:
+			best = d
+	return best
 
 
 func _build_curve() -> PackedVector3Array:
