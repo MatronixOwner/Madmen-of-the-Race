@@ -7,7 +7,7 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specula
 uniform sampler2D blade_tex : source_color, filter_linear_mipmap, repeat_disable;
 
 uniform float alpha_scissor : hint_range(0.0, 1.0) = 0.35;
-uniform vec3 tint : source_color = vec3(1.0, 1.0, 1.0);
+uniform vec3 tint : source_color = vec3(1.35, 1.35, 1.25);
 
 uniform float wind_strength : hint_range(0.0, 1.0) = 0.12;
 uniform float wind_speed : hint_range(0.0, 6.0) = 1.4;
@@ -56,5 +56,6 @@ void fragment() {
 	SPECULAR = 0.15;
 	// Просвечивание: трава светится на солнце насквозь
 	BACKLIGHT = col * translucency;
+	EMISSION = col * 0.10;
 	SSS_STRENGTH = 0.2;
 }

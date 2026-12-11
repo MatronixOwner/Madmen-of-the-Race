@@ -346,8 +346,8 @@ func _build_grass(rng: RandomNumberGenerator) -> void:
 	var idx: int = 0
 	for i in grass_count:
 		# Трава растёт вплотную к дороге и дальше в поле
-		var pos: Vector3 = _sample(rng, 6.4, min_distance + 45.0)
-		var s: float = grass_height * rng.randf_range(1.0, 1.8)
+		var pos: Vector3 = _sample(rng, 8.5, min_distance + 40.0)
+		var s: float = grass_height * rng.randf_range(0.85, 1.5)
 		var base_yaw: float = rng.randf() * TAU
 		var shade: float = rng.randf_range(0.92, 1.15)
 
