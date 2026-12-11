@@ -259,21 +259,25 @@ func _build_asphalt() -> void:
 	_build_asphalt_collision(verts, tri)
 
 
-## Материал асфальта с корректно привязанными текстурами.
-func _make_asphalt_material() -> ShaderMaterial:
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/asphalt.gdshader")
-	mat.set_shader_parameter("albedo_tex", load("res://assets/textures/asphalt_albedo.png"))
-	mat.set_shader_parameter("normal_tex", load("res://assets/textures/asphalt_normal.png"))
-	mat.set_shader_parameter("roughness_tex", load("res://assets/textures/asphalt_roughness.png"))
-	mat.set_shader_parameter("puddle_noise", load("res://assets/textures/puddle_noise.png"))
-	mat.set_shader_parameter("uv_scale", 0.35)
-	mat.set_shader_parameter("detail_scale", 3.7)
-	mat.set_shader_parameter("wetness", 0.0)
-	mat.set_shader_parameter("dry_tint", Color(1.0, 1.0, 1.02))
-	mat.set_shader_parameter("wet_tint", Color(0.16, 0.17, 0.18))
-	mat.set_shader_parameter("normal_strength", 0.85)
-	mat.set_shader_parameter("detail_fade_distance", 90.0)
+## Материал асфальта.
+## StandardMaterial3D вместо кастомного шейдера: надёжнее (шейдер
+## давал чёрную дорогу) и даёт те же возможности — PBR, нормали,
+## шероховатость, а мокрость анимируется из Weather.
+func _make_asphalt_material() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load("res://assets/textures/asphalt_albedo.png")
+	mat.normal_enabled = true
+	mat.normal_texture = load("res://assets/textures/asphalt_normal.png")
+	mat.normal_scale = 0.85
+	mat.roughness_texture = load("res://assets/textures/asphalt_roughness.png")
+	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	mat.roughness = 1.0
+	mat.metallic = 0.0
+	mat.metallic_specular = 0.45
+	# UV заданы в метрах, поэтому масштаб переводит их в тайлы ~3 м
+	mat.uv1_scale = Vector3(0.35, 0.35, 1.0)
+	mat.texture_repeat = true
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return mat
 
 

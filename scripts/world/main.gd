@@ -36,7 +36,7 @@ func _connect_scene() -> void:
 		if _track != null:
 			asphalt = _track.get_node_or_null("Asphalt") as MeshInstance3D
 		if asphalt != null:
-			_weather.asphalt_material = asphalt.material_override as ShaderMaterial
+			_weather.asphalt_material = asphalt.material_override
 		if _env != null:
 			_weather.sun = _env.get_node_or_null("Sun") as DirectionalLight3D
 			_weather.world_environment = _env.get_node_or_null("WorldEnvironment") as WorldEnvironment

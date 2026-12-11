@@ -16,8 +16,8 @@ signal weather_changed(wetness: float)
 @export var rain_amount: int = 9000
 
 @export_group("Ссылки")
-## Материал асфальта (шейдер), которому передаётся мокрость.
-@export var asphalt_material: ShaderMaterial
+## Материал асфальта, которому передаётся мокрость.
+@export var asphalt_material: Material
 ## Источник света — солнце, его яркость падает в дождь.
 @export var sun: DirectionalLight3D
 ## Окружение — туман и небо меняются.
@@ -66,9 +66,7 @@ func _process(delta: float) -> void:
 
 
 func _apply(w: float) -> void:
-	if asphalt_material != null:
-		asphalt_material.set_shader_parameter("wetness", w)
-		asphalt_material.set_shader_parameter("ripple_strength", w * 0.55)
+	_apply_wetness_to_road(w)
 
 	if sun != null:
 		sun.light_energy = lerpf(1.45, 0.42, w)
@@ -98,6 +96,19 @@ func _apply(w: float) -> void:
 
 	if _rain_material != null:
 		_rain_material.set_shader_parameter("opacity", w * 0.32)
+
+
+## Мокрый асфальт: темнее, глаже, с отражениями.
+func _apply_wetness_to_road(w: float) -> void:
+	if asphalt_material is StandardMaterial3D:
+		var mat: StandardMaterial3D = asphalt_material as StandardMaterial3D
+		mat.albedo_color = Color(1, 1, 1).lerp(Color(0.42, 0.44, 0.48), w)
+		mat.roughness = lerpf(1.0, 0.28, w)
+		mat.metallic_specular = lerpf(0.45, 0.85, w)
+	elif asphalt_material is ShaderMaterial:
+		var shader_mat: ShaderMaterial = asphalt_material as ShaderMaterial
+		shader_mat.set_shader_parameter("wetness", w)
+		shader_mat.set_shader_parameter("ripple_strength", w * 0.55)
 
 
 func _build_rain() -> void:
