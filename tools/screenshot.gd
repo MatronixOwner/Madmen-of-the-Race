@@ -15,6 +15,14 @@ var _rig: CameraRig
 var _main: Node3D
 
 
+var _report: PackedStringArray = PackedStringArray()
+
+
+func _log(line: String) -> void:
+	_report.append(line)
+	print("[diag] " + line)
+
+
 func _ready() -> void:
 	_parse_args()
 	DirAccess.make_dir_recursive_absolute(_out_dir)
@@ -59,17 +67,19 @@ func _report_scene() -> void:
 			if child is MultiMeshInstance3D:
 				var mm: MultiMeshInstance3D = child as MultiMeshInstance3D
 				var count: int = mm.multimesh.instance_count if mm.multimesh != null else -1
-				print("[diag] Forest/%s: instance_count=%d" % [child.name, count])
+				_log("Forest/%s: instances=%d" % [child.name, count])
 	else:
-		print("[diag] Forest НЕ НАЙДЕН")
+		_log("Forest NOT FOUND")
 
 	var asphalt := _main.get_node_or_null("Track/Asphalt") as MeshInstance3D
 	if asphalt != null and asphalt.mesh != null:
-		print("[diag] асфальт: поверхностей=%d, AABB=%s" % [
+		_log("asphalt: surfaces=%d size=%s" % [
 			asphalt.mesh.get_surface_count(), str(asphalt.mesh.get_aabb().size)
 		])
+		var body := _main.get_node_or_null("Track/AsphaltBody/Shape")
+		_log("asphalt_collision=%s" % str(body != null))
 	else:
-		print("[diag] асфальт НЕ СОЗДАН")
+		_log("asphalt NOT CREATED")
 
 
 ## Ждём, пока машина встанет на колёса.
@@ -133,10 +143,15 @@ func _save(name: String) -> void:
 	var cam_pos: Vector3 = cam.global_position if cam != null else Vector3.ZERO
 	var cam_fwd: Vector3 = -cam.global_transform.basis.z if cam != null else Vector3.ZERO
 	var car_pos: Vector3 = _car.global_position if _car != null else Vector3.ZERO
-	print("[shot] %s | cam=%s fwd=%s | car=%s | d=%.1f | err=%d" % [
-		name, cam_pos, cam_fwd, car_pos, cam_pos.distance_to(car_pos), err
+	_log("shot %s cam=%s car=%s dist=%.1f err=%d" % [
+		name, str(cam_pos), str(car_pos), cam_pos.distance_to(car_pos), err
 	])
 
 
 func quit_now() -> void:
+	var report_path: String = _out_dir.path_join("report.txt")
+	var f := FileAccess.open(report_path, FileAccess.WRITE)
+	if f != null:
+		f.store_string("\n".join(_report))
+		f.close()
 	get_tree().quit()

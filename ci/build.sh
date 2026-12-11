@@ -193,6 +193,10 @@ capture_shots() {
 	rm -f shots/*.import
 	local rc=${PIPESTATUS[0]}
 	ls -la shots 2>/dev/null
+	if [ -f shots/report.txt ]; then
+		echo "=== ОТЧЁТ ==="
+		cat shots/report.txt
+	fi
 	if [ "$rc" -ne 0 ]; then
 		echo "Скриншоты не снялись (код $rc)"
 		return 1
