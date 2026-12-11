@@ -104,23 +104,30 @@ func _capture_sequence() -> void:
 ## Статичная камера: offset от машины, смотрит на цель на высоте look_height.
 func _static_shot(name: String, offset: Vector3, look_height: float) -> void:
 	var car_pos: Vector3 = _car.global_position if _car != null else Vector3.ZERO
-	var cam := Camera3D.new()
+
+	# Двигаем ту камеру, которая реально рендерит кадр: новый Camera3D
+	# может не стать текущим в этом вьюпорте.
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam == null:
+		_log("камеры нет, снимок " + name + " пропущен")
+		return
+
+	# Отвязываем от SpringArm3D, иначе родитель перезапишет трансформ.
+	if cam.get_parent() != _main:
+		cam.reparent(_main, false)
+	cam.top_level = true
 	cam.fov = 60.0
 	cam.near = 0.05
 	cam.far = 2000.0
-	_main.add_child(cam)
 	cam.global_position = car_pos + offset
+
 	var target: Vector3 = car_pos + Vector3.UP * look_height
 	if offset.y > 20.0:
-		# Общий план сверху — смотрим на дорогу впереди
 		target = car_pos + Vector3(0, 0, -12)
 	cam.look_at(target, Vector3.UP)
-	cam.make_current()
-	cam.current = true
+
 	await _wait_frames(_frame_wait)
 	_save(name)
-	cam.queue_free()
-	await _wait_frames(2)
 
 
 func _wait_frames(count: int) -> void:

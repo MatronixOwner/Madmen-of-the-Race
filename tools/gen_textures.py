@@ -83,7 +83,9 @@ def make_asphalt(size: int, seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.n
 
     # --- Альбедо ---
     # База тёмно-серая, зерно даёт заметный контраст
-    base = 0.070 + large * 0.018 + grain * 0.135 + dust * 0.055
+    # Значения в sRGB: реальный асфальт ~0.30, иначе после перевода
+    # в линейное пространство получится почти чёрный.
+    base = 0.235 + large * 0.030 + grain * 0.150 + dust * 0.055
     albedo = np.stack([base, base, base * 1.03], axis=-1)
 
     # Гравийная крошка: отдельные камешки, светлее фона
@@ -204,6 +206,62 @@ def make_dirt(size: int, seed: int = 41) -> tuple[np.ndarray, np.ndarray, np.nda
     return albedo, np.stack([rough] * 3, axis=-1), large * 0.3 + bright * 0.5 + fine * 0.2
 
 
+def make_bark(size: int, seed: int = 51) -> np.ndarray:
+    """Кора: вертикальные волокна, трещины, редкие сучки."""
+    rng = np.random.default_rng(seed)
+    # Вертикальные полосы: шум с растяжением по X
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float64)
+    stretch = fbm(size, 40, 3, seed)
+    fibers = fbm(size, 12, 4, seed + 1)
+    # Растягиваем по вертикали: волокна идут вдоль ствола
+    vertical = np.zeros((size, size))
+    base = fbm(size, 64, 3, seed + 2)
+    for i in range(size):
+        vertical[i] = base[(i * 3) % size]
+
+    grooves = np.sin(xx * 0.09 + fibers * 12.0) * 0.5 + 0.5
+    grooves = grooves * (0.55 + vertical * 0.45)
+
+    dark = np.array([0.10, 0.085, 0.065])
+    light = np.array([0.30, 0.26, 0.20])
+    albedo = dark + (light - dark) * np.clip(grooves * 0.85 + stretch * 0.25, 0, 1)[..., None]
+
+    # Трещины
+    cracks = np.clip((0.22 - grooves) * 4.0, 0, 1)
+    albedo *= (1.0 - cracks[..., None] * 0.55)
+    # Лишайник
+    lichen = np.clip((stretch - 0.72) * 4.0, 0, 1)
+    albedo = albedo * (1 - lichen[..., None] * 0.5) + np.array([0.24, 0.27, 0.16]) * lichen[..., None] * 0.5
+    return np.clip(albedo, 0, 1)
+
+
+def make_leaves(size: int, seed: int = 61) -> np.ndarray:
+    """Листва: масса мелких листьев с просветами, вид сверху."""
+    rng = np.random.default_rng(seed)
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float64)
+    # Множество мелких «листьев» — пятна разного размера
+    acc = np.zeros((size, size))
+    for scale in (30, 70, 150):
+        n = fbm(size, scale, 2, seed + scale)
+        acc += (n > 0.52).astype(np.float64) * (1.0 if scale == 30 else 0.7)
+    acc = np.clip(acc / 2.4, 0, 1)
+
+    # Цвет листвы: тёмные провалы между листьями, светлые верхушки
+    deep = np.array([0.030, 0.055, 0.018])
+    mid = np.array([0.085, 0.150, 0.040])
+    bright = np.array([0.190, 0.290, 0.085])
+
+    depth = fbm(size, 18, 4, seed + 7)
+    t = np.clip(acc * 0.6 + depth * 0.55, 0, 1)
+    albedo = deep + (mid - deep) * np.clip(t * 2.0, 0, 1)[..., None]
+    albedo += (bright - albedo) * np.clip((t - 0.55) * 2.6, 0, 1)[..., None] * acc[..., None]
+
+    # Сухие листья
+    dry = np.clip((depth - 0.78) * 5.0, 0, 1)
+    albedo = albedo * (1 - dry[..., None] * 0.6) + np.array([0.24, 0.19, 0.07]) * dry[..., None] * 0.6
+    return np.clip(albedo, 0, 1)
+
+
 def height_to_normal(height: np.ndarray, strength: float = 2.4) -> np.ndarray:
     """Карта высот в карту нормалей, бесшовно."""
     h = height.astype(np.float64)
@@ -267,6 +325,11 @@ def main() -> None:
     save_srgb(d_albedo, os.path.join(args.out, "dirt_albedo.png"))
     save_linear(d_rough, os.path.join(args.out, "dirt_roughness.png"))
     save_linear(height_to_normal(d_height, 2.6), os.path.join(args.out, "dirt_normal.png"))
+
+    print("Кора:")
+    save_srgb(make_bark(size), os.path.join(args.out, "bark_albedo.png"))
+    print("Листва:")
+    save_srgb(make_leaves(size), os.path.join(args.out, "leaves_albedo.png"))
 
     print("Шум луж:")
     puddle = fbm(size, 5, 5, 77, gain=0.55)

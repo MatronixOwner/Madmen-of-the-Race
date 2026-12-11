@@ -128,7 +128,9 @@ func _build_trunks(rng: RandomNumberGenerator) -> void:
 	mesh.rings = 1
 
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.16, 0.13, 0.10)
+	mat.albedo_color = Color(0.85, 0.80, 0.72)
+	mat.albedo_texture = load("res://assets/textures/bark_albedo.png")
+	mat.uv1_scale = Vector3(2.0, 1.2, 2.0)
 	mat.roughness = 0.94
 	mat.metallic = 0.0
 	mesh.material = mat
@@ -154,29 +156,28 @@ func _build_crowns(rng: RandomNumberGenerator) -> void:
 	if _crowns == null:
 		return
 
-	# Крона — не одна сфера, а несколько перекрывающихся шаров: так
-	# силуэт выглядит живым, без идеальной геометрии.
+	# Крона — не сфера, а «комок»: сфера с шумовым смещением вершин
+	# даёт рваный силуэт, похожий на живую листву.
 	var meshes: Array[Mesh] = []
 	var seed_offsets: Array[Vector3] = [
-		Vector3(0, 0, 0), Vector3(0.55, -0.35, 0.2), Vector3(-0.5, -0.3, -0.25),
-		Vector3(0.15, 0.45, -0.4), Vector3(-0.3, 0.3, 0.45),
+		Vector3(0, 0, 0), Vector3(0.55, -0.35, 0.2), Vector3(-0.5, -0.28, -0.25),
+		Vector3(0.18, 0.42, -0.38), Vector3(-0.28, 0.32, 0.42),
+		Vector3(0.42, 0.15, 0.38), Vector3(-0.45, 0.12, 0.3),
 	]
-	for off in seed_offsets:
-		var sphere := SphereMesh.new()
-		sphere.radius = 1.0
-		sphere.height = 1.6
-		sphere.radial_segments = 10
-		sphere.rings = 6
-		meshes.append(sphere)
+	for i in seed_offsets.size():
+		meshes.append(_make_leaf_clump(1.0, i * 37))
 
 	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.10, 0.20, 0.07)
-	material.roughness = 0.88
+	material.albedo_color = Color(0.72, 0.80, 0.62)
+	material.albedo_texture = load("res://assets/textures/leaves_albedo.png")
+	material.uv1_scale = Vector3(2.2, 2.2, 2.2)
+	material.roughness = 0.9
 	material.metallic = 0.0
 	material.backlight_enabled = true
-	material.backlight = Color(0.32, 0.42, 0.16)
+	material.backlight = Color(0.45, 0.55, 0.22)
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.rim_enabled = true
-	material.rim = 0.25
+	material.rim = 0.35
 	for m in meshes:
 		m.surface_set_material(0, material)
 
@@ -297,6 +298,45 @@ func _build_grass(rng: RandomNumberGenerator) -> void:
 
 	_grass.multimesh = mm
 	_grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Комок листвы: сфера, у которой вершины смещены шумом.
+## smooth_normals выключен — грани дают «листовую» фактуру в свете.
+func _make_leaf_clump(radius: float, seed: int) -> ArrayMesh:
+	var sphere := SphereMesh.new()
+	sphere.radius = radius
+	sphere.height = radius * 1.5
+	sphere.radial_segments = 14
+	sphere.rings = 9
+	# PrimitiveMesh умеет отдавать свои массивы вершин
+	var arrays: Array = sphere.get_mesh_arrays()
+	if arrays.is_empty():
+		push_error("ProceduralForest: не удалось получить массивы сферы")
+		return ArrayMesh.new()
+
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	for i in verts.size():
+		var v: Vector3 = verts[i]
+		var dir: Vector3 = v.normalized()
+		# Шум по направлению: каждый комок получает свою форму
+		var n: float = sin(dir.x * 7.1 + seed) * cos(dir.y * 6.3 - seed * 0.7) \
+			* sin(dir.z * 8.7 + seed * 1.3)
+		var bump: float = 1.0 + n * 0.28 + rng.randf_range(-0.06, 0.06)
+		verts[i] = dir * radius * bump * (1.0 if v.y >= 0.0 else 0.82)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+
+	# Пересчитать нормали после искажения
+	var normals := PackedVector3Array()
+	normals.resize(verts.size())
+	for i in verts.size():
+		normals[i] = verts[i].normalized()
+	arrays[Mesh.ARRAY_NORMAL] = normals
+
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out
 
 
 ## Меш пучка травы: три скрещённых квада с сужением кверху.

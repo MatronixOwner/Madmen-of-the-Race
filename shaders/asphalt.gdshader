@@ -4,9 +4,9 @@ render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specula
 // Асфальт с мокростью, лужами и двухмасштабным рельефом.
 // Мокрая поверхность темнее, глянцевее и даёт отражения неба.
 
-uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic;
-uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
-uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap;
+uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D puddle_noise : hint_default_white, filter_linear_mipmap, repeat_enable;
 
 uniform float uv_scale : hint_range(0.01, 4.0) = 0.35;
@@ -17,8 +17,8 @@ uniform float wetness : hint_range(0.0, 1.0) = 0.0;
 uniform float puddle_amount : hint_range(0.0, 1.0) = 0.55;
 uniform float puddle_threshold : hint_range(0.0, 1.0) = 0.52;
 
-uniform vec3 dry_tint : source_color = vec3(0.34, 0.34, 0.35);
-uniform vec3 wet_tint : source_color = vec3(0.09, 0.095, 0.10);
+uniform vec3 dry_tint : source_color = vec3(1.0, 1.0, 1.02);
+uniform vec3 wet_tint : source_color = vec3(0.16, 0.17, 0.18);
 uniform float normal_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float detail_fade_distance : hint_range(10.0, 400.0) = 90.0;
 
@@ -67,7 +67,7 @@ void fragment() {
 	// Базовый цвет: два масштаба для устранения тайлинга
 	vec3 base_a = texture(albedo_tex, uv).rgb;
 	vec3 base_b = texture(albedo_tex, uv * 0.23 + vec2(0.37, 0.61)).rgb;
-	vec3 base = mix(base_a, base_b, 0.35) * dry_tint * 2.6;
+	vec3 base = mix(base_a, base_b, 0.35) * dry_tint;
 
 	// Карта луж
 	float noise = texture(puddle_noise, world_pos.xz * 0.021).r;
