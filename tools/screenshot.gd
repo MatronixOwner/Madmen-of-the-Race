@@ -46,12 +46,12 @@ func _await_frame() -> void:
 
 	_car = _main.get_node_or_null("CarPlayer") as Vehicle
 	# Отключаем игровую камеру, чтобы она не перехватывала вид.
+	# Отключаем только логику слежения, саму камеру оставляем —
+	# иначе вьюпорт останется без активной камеры.
 	var rig := _main.get_node_or_null("CameraRig") as CameraRig
 	if rig != null:
-		rig.process_mode = Node.PROCESS_MODE_DISABLED
-		var game_cam := rig.get_node_or_null("SpringArm3D/Camera3D") as Camera3D
-		if game_cam != null:
-			game_cam.current = false
+		rig.set_physics_process(false)
+		rig.set_process(false)
 
 	# Диагностика: что вообще построилось в мире.
 	_report_scene()
