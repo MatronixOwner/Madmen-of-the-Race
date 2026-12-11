@@ -184,7 +184,10 @@ capture_shots() {
 		res://tools/screenshot.tscn -- --out=shots --shots=5 \
 		2>&1 | tee /tmp/shots.log | grep -E "shot|diag|ERROR|SHADER" | head -40
 	# Диагностику — в аннотацию, чтобы было видно без доступа к логам
-	echo "::notice::$(grep -E '\[diag\]|\[shot\]' /tmp/shots.log | head -14 | tr '\n' '|')"
+	grep -E "\[diag\]|\[shot\]" /tmp/shots.log | head -14 > /tmp/diag.txt || true
+	while IFS= read -r line; do
+		[ -n "$line" ] && echo "::warning title=diag::$line"
+	done < /tmp/diag.txt
 	# godot создаёт .import рядом — в артефактах они не нужны
 	rm -f shots/*.import
 	local rc=${PIPESTATUS[0]}
