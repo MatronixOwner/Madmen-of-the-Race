@@ -183,6 +183,8 @@ capture_shots() {
 		--rendering-driver opengl3 --resolution 1280x720 \
 		res://tools/screenshot.tscn -- --out=shots --shots=5 \
 		2>&1 | grep -E "screenshot|ERROR|SHADER" | head -40
+	# godot создаёт .import рядом — в артефактах они не нужны
+	rm -f shots/*.import
 	local rc=${PIPESTATUS[0]}
 	ls -la shots 2>/dev/null
 	if [ "$rc" -ne 0 ]; then
