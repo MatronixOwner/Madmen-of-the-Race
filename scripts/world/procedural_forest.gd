@@ -183,6 +183,10 @@ func _build_crowns(rng: RandomNumberGenerator) -> void:
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	# Вершинные цвета дают затенение внутри кроны и разброс между деревьями
 	material.vertex_color_use_as_albedo = true
+	# Мягкая подсветка внутри кроны: без неё листва проваливается в чёрный
+	material.emission_enabled = true
+	material.emission = Color(0.055, 0.085, 0.030)
+	material.emission_energy_multiplier = 1.0
 	for m in meshes:
 		m.surface_set_material(0, material)
 

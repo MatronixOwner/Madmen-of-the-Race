@@ -247,9 +247,9 @@ def make_leaves(size: int, seed: int = 61) -> np.ndarray:
     acc = np.clip(acc / 2.4, 0, 1)
 
     # Цвет листвы: тёмные провалы между листьями, светлые верхушки
-    deep = np.array([0.075, 0.135, 0.045])
-    mid = np.array([0.170, 0.285, 0.090])
-    bright = np.array([0.340, 0.470, 0.165])
+    deep = np.array([0.105, 0.185, 0.070])
+    mid = np.array([0.235, 0.375, 0.135])
+    bright = np.array([0.430, 0.560, 0.215])
 
     depth = fbm(size, 18, 4, seed + 7)
     t = np.clip(acc * 0.6 + depth * 0.55, 0, 1)
