@@ -294,11 +294,26 @@ func _update_visuals() -> void:
 		if node == null:
 			continue
 		var w: WheelData = wheels[i]
-		# Вращение колеса: рыскание для поворота руля, качение вокруг оси X.
-		# Порядок важен: сначала поворот колеса, затем собственное вращение.
+		# Рыскание — поворот колеса, качение — вокруг оси X в его же
+		# системе координат. Порядок YXZ повторяет поведение настоящей стойки.
 		var yaw: float = w.steer_angle if w.steerable else 0.0
 		var spin: float = w.spin_angle()
-		node.rotation = Vector3(spin, yaw, 0.0)
-		# Сжатие подвески: колесо уходит вверх относительно кузова.
+		node.rotation_order = Node3D.ROTATION_ORDER_YXZ
+		node.rotation = Vector3(0.0, yaw, 0.0)
+		# Прокрутка колеса вокруг собственной оси автомобиля (X).
+		node.rotation.x = spin
 		var base: Vector3 = _wheel_base[i] if i < _wheel_base.size() else Vector3.ZERO
 		node.position = base + Vector3.UP * (w.compression * 0.35)
+
+
+## Вернуть машину на дорогу: позиция и поворот по трансформу.
+func respawn(xform: Transform3D) -> void:
+	global_transform = Transform3D(xform.basis, xform.origin + Vector3.UP * 0.75)
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_steer = 0.0
+	throttle = 0.0
+	brake_input = 0.0
+	for w in wheels:
+		w.angular_speed = 0.0
+		w.compression = 0.0

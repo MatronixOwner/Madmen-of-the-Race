@@ -31,7 +31,7 @@ extends Node3D
 ## Ссылка на трассу — вдоль неё идёт расстановка.
 @export var track: Track
 ## Минимальное расстояние от дороги, м.
-@export var min_distance: float = 14.0
+@export var min_distance: float = 20.0
 ## Максимальное расстояние, м.
 @export var max_distance: float = 120.0
 ## Сид генератора.
@@ -291,7 +291,7 @@ func _build_grass(rng: RandomNumberGenerator) -> void:
 	mm.instance_count = grass_count
 
 	for i in grass_count:
-		var pos: Vector3 = _sample(rng, 7.5, min_distance + 30.0)
+		var pos: Vector3 = _sample(rng, 8.0, min_distance + 30.0)
 		var s: float = rng.randf_range(0.7, 1.5)
 		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s))
 		mm.set_instance_transform(i, Transform3D(basis, pos))
