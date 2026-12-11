@@ -66,10 +66,10 @@ void sky() {
 		float disk = smoothstep(sun_disk_size, sun_disk_size + 0.0002, sun_dot);
 		// Ореол
 		float glow = pow(max(sun_dot, 0.0), 64.0) * 0.6 + pow(max(sun_dot, 0.0), 8.0) * 0.18;
-		col += sun_color * (disk * 12.0 + glow * sun_glow) * LIGHT0_ENERGY;
+		col += sun_color * (disk * 2.5 + glow * sun_glow * 0.5) * LIGHT0_ENERGY;
 
 		// Облака подсвечиваются со стороны солнца
-		col += cloud_color * pow(max(sun_dot, 0.0), 24.0) * 0.15;
+		col += cloud_color * pow(max(sun_dot, 0.0), 24.0) * 0.08;
 	}
 
 	// Облака
