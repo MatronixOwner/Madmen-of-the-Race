@@ -11,7 +11,9 @@ uniform sampler2D roughness_tex : filter_linear_mipmap, repeat_enable;
 
 uniform float uv_scale = 0.35;
 uniform float normal_strength : hint_range(0.0, 4.0) = 1.0;
-uniform float base_brightness : hint_range(0.0, 3.0) = 1.0;
+uniform float base_brightness : hint_range(0.0, 3.0) = 0.55;
+// Холодный оттенок отделяет асфальт от травы
+uniform vec3 tint : source_color = vec3(0.92, 0.94, 1.0);
 
 // 0 — сухо, 1 — ливень
 uniform float wetness : hint_range(0.0, 1.0) = 0.0;
@@ -30,7 +32,7 @@ void fragment() {
 	vec3 albedo = texture(albedo_tex, uv).rgb;
 	// Слегка разбавить второй частотой, чтобы не читался тайлинг
 	vec3 albedo_far = texture(albedo_tex, world_pos.xz * uv_scale * 0.23 + vec2(0.37)).rgb;
-	albedo = mix(albedo, albedo_far, 0.3) * base_brightness;
+	albedo = mix(albedo, albedo_far, 0.3) * base_brightness * tint;
 
 	float rough = texture(roughness_tex, uv).r;
 	vec3 n = texture(normal_tex, uv).rgb * 2.0 - 1.0;

@@ -288,7 +288,7 @@ func _make_asphalt_material() -> Material:
 	mat.set_shader_parameter("roughness_tex", load(TEX_ASPHALT_ROUGH))
 	mat.set_shader_parameter("uv_scale", 0.35)
 	mat.set_shader_parameter("normal_strength", 0.8)
-	mat.set_shader_parameter("base_brightness", 1.15)
+	mat.set_shader_parameter("base_brightness", 0.55)
 	mat.set_shader_parameter("wetness", 0.0)
 	return mat
 
