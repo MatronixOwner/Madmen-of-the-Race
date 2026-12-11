@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_opaque, cull_disabled, diffuse_burley, specular_schlick_ggx;
 
 // Асфальт с мокростью, лужами и двухмасштабным рельефом.
 // Мокрая поверхность темнее, глянцевее и даёт отражения неба.

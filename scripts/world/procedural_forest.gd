@@ -50,7 +50,7 @@ var _pending: bool = false
 
 func _ready() -> void:
 	if track == null:
-		track = get_node_or_null("../Track") as Track
+		track = _find_track()
 
 	if track == null:
 		_fail("трасса не найдена")
@@ -63,6 +63,17 @@ func _ready() -> void:
 		# Иначе ждём сигнала — строим ровно один раз.
 		_pending = true
 		track.built.connect(_on_track_built, CONNECT_ONE_SHOT)
+
+
+## Ищем трассу: сам узел-родитель или сосед сцены.
+func _find_track() -> Track:
+	var parent: Node = get_parent()
+	if parent is Track:
+		return parent as Track
+	var sibling: Node = get_node_or_null("../Track")
+	if sibling is Track:
+		return sibling as Track
+	return null
 
 
 func _on_track_built() -> void:
@@ -78,7 +89,7 @@ func _fail(reason: String) -> void:
 ## Пересобрать лес.
 func build() -> void:
 	if track == null:
-		track = get_node_or_null("../Track") as Track
+		track = _find_track()
 	if track == null or not track.is_built():
 		_fail("трасса не построена")
 		return

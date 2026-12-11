@@ -49,6 +49,9 @@ func _await_frame() -> void:
 	var rig := _main.get_node_or_null("CameraRig") as CameraRig
 	if rig != null:
 		rig.process_mode = Node.PROCESS_MODE_DISABLED
+		var game_cam := rig.get_node_or_null("SpringArm3D/Camera3D") as Camera3D
+		if game_cam != null:
+			game_cam.current = false
 
 	# Диагностика: что вообще построилось в мире.
 	_report_scene()
@@ -112,6 +115,7 @@ func _static_shot(name: String, offset: Vector3, look_height: float) -> void:
 		# Общий план сверху — смотрим на дорогу впереди
 		target = car_pos + Vector3(0, 0, -12)
 	cam.look_at(target, Vector3.UP)
+	cam.make_current()
 	cam.current = true
 	await _wait_frames(_frame_wait)
 	_save(name)
