@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" path="res://scripts/world/track.gd" id="1_track"]
 [ext_resource type="Shader" path="res://shaders/asphalt.gdshader" id="2_asphalt"]
-[ext_resource type="Shader" path="res://shaders/foliage.gdshader" id="3_foliage"]
 [ext_resource type="Texture2D" path="res://assets/textures/asphalt_albedo.png" id="4_albedo"]
 [ext_resource type="Texture2D" path="res://assets/textures/asphalt_normal.png" id="5_normal"]
 [ext_resource type="Texture2D" path="res://assets/textures/asphalt_roughness.png" id="6_rough"]
