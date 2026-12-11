@@ -57,7 +57,16 @@ func _await_frame() -> void:
 	_report_scene()
 
 	# Ставим машину на трассу и даём физике устояться.
+	if _car != null and _main.get_node_or_null("Track") != null:
+		var tr := _main.get_node_or_null("Track") as Track
+		_log("spawn: pos=%s dist=%.2f" % [str(_car.global_position), tr.distance_to_centerline(_car.global_position)])
 	await _settle()
+	if _car != null and _main.get_node_or_null("Track") != null:
+		var tr2 := _main.get_node_or_null("Track") as Track
+		_log("after settle: pos=%s dist=%.2f vel=%s" % [
+			str(_car.global_position), tr2.distance_to_centerline(_car.global_position),
+			str(_car.linear_velocity)
+		])
 	await _capture_sequence()
 	quit_now()
 
