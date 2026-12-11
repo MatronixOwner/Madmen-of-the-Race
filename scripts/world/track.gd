@@ -7,6 +7,9 @@ extends Node3D
 ## Трасса генерируется в редакторе (видно сразу) и в игре.
 ## Точки задаются в `control_points`, форма сглаживается кривой Catmull-Rom.
 
+## Трасса построена: можно расставлять объекты вдоль неё.
+signal built
+
 const KERB_HEIGHT := 0.14
 const KERB_WIDTH := 0.55
 const LINE_WIDTH := 0.18
@@ -65,6 +68,7 @@ func rebuild() -> void:
 	_build_lines()
 	_build_checkpoints()
 	_baked = true
+	built.emit()
 
 
 ## Построена ли трасса (нужно лесу и другим генераторам).

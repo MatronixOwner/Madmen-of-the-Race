@@ -10,8 +10,6 @@ var _frame_wait: int = 12
 var _shot_index: int = 0
 var _frame_counter: int = 0
 var _car: Vehicle
-var _camera: Camera3D
-var _rig: CameraRig
 var _main: Node3D
 
 
@@ -47,9 +45,10 @@ func _await_frame() -> void:
 		await get_tree().process_frame
 
 	_car = _main.get_node_or_null("CarPlayer") as Vehicle
-	_rig = _main.get_node_or_null("CameraRig") as CameraRig
-	if _rig != null:
-		_camera = _rig.get_node_or_null("SpringArm3D/Camera3D") as Camera3D
+	# Отключаем игровую камеру, чтобы она не перехватывала вид.
+	var rig := _main.get_node_or_null("CameraRig") as CameraRig
+	if rig != null:
+		rig.process_mode = Node.PROCESS_MODE_DISABLED
 
 	# Диагностика: что вообще построилось в мире.
 	_report_scene()
@@ -89,41 +88,35 @@ func _settle() -> void:
 
 
 func _capture_sequence() -> void:
-	# 1. Общий вид сзади
+	# Все ракурсы — статичные камеры в мировых координатах относительно машины.
+	# Так снимок не зависит от инерции CameraRig.
 	await _wait_frames(_frame_wait)
-	_save("01_rear_chase")
-
-	# 2. Вид сбоку — проверяем, что машина стоит на колёсах
-	if _rig != null:
-		_rig.mode = CameraRig.Mode.ORBIT
-		await _wait_frames(_frame_wait + 20)
-		_save("02_orbit_side")
-
-	# 3. Вид от капота — видно дорогу и разметку
-	if _rig != null:
-		_rig.mode = CameraRig.Mode.HOOD
-		await _wait_frames(_frame_wait)
-		_save("03_hood")
-
-	# 4. Свободная камера сбоку: самая полезная проверка геометрии
-	_spawn_free_camera(Vector3(7.0, 2.2, 6.0), Vector3.ZERO, "04_freecar")
-
-	# 5. Дорога общим планом
-	_spawn_free_camera(Vector3(28.0, 16.0, 34.0), Vector3.ZERO, "05_track_wide")
+	await _static_shot("01_rear", Vector3(0, 1.9, 7.5), 1.0)
+	await _static_shot("02_side", Vector3(7.0, 1.5, 0.5), 0.8)
+	await _static_shot("03_front", Vector3(0.5, 1.6, -7.0), 0.8)
+	await _static_shot("04_above", Vector3(9.0, 9.0, 9.0), 0.6)
+	await _static_shot("05_hood_view", Vector3(0, 30.0, 0), 0.0)
 
 
-func _spawn_free_camera(offset: Vector3, look_at_pos: Vector3, name: String) -> void:
+## Статичная камера: offset от машины, смотрит на цель на высоте look_height.
+func _static_shot(name: String, offset: Vector3, look_height: float) -> void:
+	var car_pos: Vector3 = _car.global_position if _car != null else Vector3.ZERO
 	var cam := Camera3D.new()
-	cam.fov = 62.0
+	cam.fov = 60.0
+	cam.near = 0.05
 	cam.far = 2000.0
 	_main.add_child(cam)
-	var base: Vector3 = _car.global_position if _car != null else look_at_pos
-	cam.global_position = base + offset
-	cam.look_at(base + look_at_pos + Vector3.UP * 0.6, Vector3.UP)
+	cam.global_position = car_pos + offset
+	var target: Vector3 = car_pos + Vector3.UP * look_height
+	if offset.y > 20.0:
+		# Общий план сверху — смотрим на дорогу впереди
+		target = car_pos + Vector3(0, 0, -12)
+	cam.look_at(target, Vector3.UP)
 	cam.current = true
 	await _wait_frames(_frame_wait)
 	_save(name)
 	cam.queue_free()
+	await _wait_frames(2)
 
 
 func _wait_frames(count: int) -> void:

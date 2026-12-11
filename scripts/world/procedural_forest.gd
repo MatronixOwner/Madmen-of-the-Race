@@ -39,6 +39,8 @@ extends Node3D
 ## Использовать только чистые (без мультяшных) материалы.
 @export var realistic_only: bool = true
 
+var _pending: bool = false
+
 @onready var _trunks: MultiMeshInstance3D = get_node_or_null("Trunks") as MultiMeshInstance3D
 @onready var _crowns: MultiMeshInstance3D = get_node_or_null("Crowns") as MultiMeshInstance3D
 @onready var _bushes: MultiMeshInstance3D = get_node_or_null("Bushes") as MultiMeshInstance3D
@@ -47,17 +49,38 @@ extends Node3D
 
 
 func _ready() -> void:
-	build()
+	if track == null:
+		track = get_node_or_null("../Track") as Track
+
+	if track == null:
+		_fail("трасса не найдена")
+		return
+
+	# Трасса могла построиться раньше нас (порядок _ready не гарантирован).
+	if track.is_built():
+		build()
+	else:
+		# Иначе ждём сигнала — строим ровно один раз.
+		_pending = true
+		track.built.connect(_on_track_built, CONNECT_ONE_SHOT)
+
+
+func _on_track_built() -> void:
+	if _pending:
+		_pending = false
+		build()
+
+
+func _fail(reason: String) -> void:
+	push_error("ProceduralForest: " + reason)
 
 
 ## Пересобрать лес.
 func build() -> void:
 	if track == null:
 		track = get_node_or_null("../Track") as Track
-	if track == null:
-		return
-	# Даём трассе построиться первой.
-	if not track.is_built():
+	if track == null or not track.is_built():
+		_fail("трасса не построена")
 		return
 
 	var rng := RandomNumberGenerator.new()
