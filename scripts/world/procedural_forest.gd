@@ -1,0 +1,318 @@
+@tool
+class_name ProceduralForest
+extends Node3D
+## Процедурный лес без внешних моделей: стволы, кроны, кусты, камни.
+##
+## Геометрия генерируется кодом и собирается в MultiMesh — тысячи объектов
+## при малом числе вызовов отрисовки. Никаких текстур-артов: только
+## шейдеры и параметры цвета.
+
+@export_group("Деревья")
+## Количество деревьев.
+@export var tree_count: int = 900
+## Высота ствола, м.
+@export var trunk_height: float = 4.2
+## Радиус кроны, м.
+@export var crown_radius: float = 2.3
+## Разброс по высоте.
+@export var height_jitter: float = 1.8
+
+@export_group("Кусты и камни")
+@export var bush_count: int = 700
+@export var rock_count: int = 300
+
+@export_group("Трава")
+## Количество пучков травы (каждый — несколько квадов).
+@export var grass_count: int = 6000
+## Высота травинки, м.
+@export var grass_height: float = 0.42
+
+@export_group("Расстановка")
+## Ссылка на трассу — вдоль неё идёт расстановка.
+@export var track: Track
+## Минимальное расстояние от дороги, м.
+@export var min_distance: float = 14.0
+## Максимальное расстояние, м.
+@export var max_distance: float = 120.0
+## Сид генератора.
+@export var forest_seed: int = 424242
+## Использовать только чистые (без мультяшных) материалы.
+@export var realistic_only: bool = true
+
+@onready var _trunks: MultiMeshInstance3D = get_node_or_null("Trunks") as MultiMeshInstance3D
+@onready var _crowns: MultiMeshInstance3D = get_node_or_null("Crowns") as MultiMeshInstance3D
+@onready var _bushes: MultiMeshInstance3D = get_node_or_null("Bushes") as MultiMeshInstance3D
+@onready var _rocks: MultiMeshInstance3D = get_node_or_null("Rocks") as MultiMeshInstance3D
+@onready var _grass: MultiMeshInstance3D = get_node_or_null("Grass") as MultiMeshInstance3D
+
+
+func _ready() -> void:
+	build()
+
+
+## Пересобрать лес.
+func build() -> void:
+	if track == null:
+		track = get_node_or_null("../Track") as Track
+	if track == null:
+		return
+	# Даём трассе построиться первой.
+	if not track.is_built():
+		return
+
+	var rng := RandomNumberGenerator.new()
+	rng.seed = forest_seed
+
+	_build_trunks(rng)
+	_build_crowns(rng)
+	_build_bushes(rng)
+	_build_rocks(rng)
+	_build_grass(rng)
+
+
+## Случайная точка у трассы на заданном расстоянии.
+func _sample(rng: RandomNumberGenerator, min_d: float, max_d: float) -> Vector3:
+	var t: float = rng.randf()
+	var xform: Transform3D = track.sample_at(t)
+	var side: Vector3 = xform.basis.x
+	var sign_side: float = -1.0 if rng.randf() < 0.5 else 1.0
+	var dist: float = rng.randf_range(min_d, max_d)
+	# Небольшой сдвиг вдоль трассы, чтобы не выстраивалось в идеальные полосы.
+	var along: Vector3 = -xform.basis.z * rng.randf_range(-3.0, 3.0)
+	return xform.origin + side * dist * sign_side + along
+
+
+func _build_trunks(rng: RandomNumberGenerator) -> void:
+	if _trunks == null:
+		return
+
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.11
+	mesh.bottom_radius = 0.20
+	mesh.height = 1.0
+	mesh.radial_segments = 6
+	mesh.rings = 1
+
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.16, 0.13, 0.10)
+	mat.roughness = 0.94
+	mat.metallic = 0.0
+	mesh.material = mat
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = tree_count
+
+	for i in tree_count:
+		var pos: Vector3 = _sample(rng, min_distance, max_distance)
+		var h: float = trunk_height + rng.randf_range(-height_jitter, height_jitter)
+		var scale: float = rng.randf_range(0.8, 1.35)
+		var basis := Basis(Vector3.UP, rng.randf() * TAU)
+		basis = basis.scaled(Vector3(scale, h, scale))
+		mm.set_instance_transform(i, Transform3D(basis, pos + Vector3.UP * h * 0.5))
+
+	_trunks.multimesh = mm
+	_trunks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+func _build_crowns(rng: RandomNumberGenerator) -> void:
+	if _crowns == null:
+		return
+
+	# Крона — не одна сфера, а несколько перекрывающихся шаров: так
+	# силуэт выглядит живым, без идеальной геометрии.
+	var meshes: Array[Mesh] = []
+	var seed_offsets: Array[Vector3] = [
+		Vector3(0, 0, 0), Vector3(0.55, -0.35, 0.2), Vector3(-0.5, -0.3, -0.25),
+		Vector3(0.15, 0.45, -0.4), Vector3(-0.3, 0.3, 0.45),
+	]
+	for off in seed_offsets:
+		var sphere := SphereMesh.new()
+		sphere.radius = 1.0
+		sphere.height = 1.6
+		sphere.radial_segments = 10
+		sphere.rings = 6
+		meshes.append(sphere)
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.10, 0.20, 0.07)
+	material.roughness = 0.88
+	material.metallic = 0.0
+	material.backlight_enabled = true
+	material.backlight = Color(0.32, 0.42, 0.16)
+	material.rim_enabled = true
+	material.rim = 0.25
+	for m in meshes:
+		m.surface_set_material(0, material)
+
+	var total: int = tree_count * meshes.size()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = meshes[0]
+	mm.instance_count = total
+
+	var idx: int = 0
+	for i in tree_count:
+		var pos: Vector3 = _sample(rng, min_distance, max_distance)
+		var h: float = trunk_height + rng.randf_range(-height_jitter, height_jitter)
+		var cr: float = crown_radius * rng.randf_range(0.75, 1.3)
+		# Верхушка кроны — на высоте ствола минус небольшая посадка.
+		var crown_center: Vector3 = pos + Vector3.UP * (h * 0.92)
+		for j in meshes.size():
+			var off: Vector3 = seed_offsets[j] * cr
+			var s: float = cr * rng.randf_range(0.55, 0.85)
+			var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.95, s))
+			mm.set_instance_transform(idx, Transform3D(basis, crown_center + off))
+			idx += 1
+
+	_crowns.multimesh = mm
+	_crowns.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+func _build_bushes(rng: RandomNumberGenerator) -> void:
+	if _bushes == null:
+		return
+
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 1.1
+	sphere.radial_segments = 8
+	sphere.rings = 5
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.09, 0.16, 0.055)
+	material.roughness = 0.92
+	material.backlight_enabled = true
+	material.backlight = Color(0.28, 0.36, 0.12)
+	sphere.material = material
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = sphere
+	mm.instance_count = bush_count
+
+	for i in bush_count:
+		var pos: Vector3 = _sample(rng, min_distance * 0.5, max_distance * 0.6)
+		var s: float = rng.randf_range(0.5, 1.5)
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * 0.7, s))
+		mm.set_instance_transform(i, Transform3D(basis, pos + Vector3.UP * s * 0.4))
+
+	_bushes.multimesh = mm
+	_bushes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+func _build_rocks(rng: RandomNumberGenerator) -> void:
+	if _rocks == null:
+		return
+
+	var sphere := SphereMesh.new()
+	sphere.radius = 1.0
+	sphere.height = 1.4
+	sphere.radial_segments = 7
+	sphere.rings = 4
+
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.30, 0.29, 0.27)
+	material.roughness = 0.93
+	material.metallic = 0.0
+	sphere.material = material
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = sphere
+	mm.instance_count = rock_count
+
+	for i in rock_count:
+		var pos: Vector3 = _sample(rng, min_distance * 0.4, max_distance * 0.7)
+		var s: float = rng.randf_range(0.4, 2.4)
+		# Неровное сжатие по осям — камень не выглядит шаром.
+		var basis := Basis(Vector3.UP, rng.randf() * TAU)
+		basis = basis.scaled(Vector3(
+			s * rng.randf_range(0.7, 1.3),
+			s * rng.randf_range(0.4, 0.8),
+			s * rng.randf_range(0.7, 1.3)
+		))
+		mm.set_instance_transform(i, Transform3D(basis, pos + Vector3.UP * s * 0.15))
+
+	_rocks.multimesh = mm
+	_rocks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+func _build_grass(rng: RandomNumberGenerator) -> void:
+	if _grass == null:
+		return
+
+	# Пучок травы: несколько наклонных квадов, скрещённых крест-накрест.
+	var mesh := _make_grass_clump_mesh()
+
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/grass.gdshader")
+	mesh.surface_set_material(0, material)
+
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = grass_count
+
+	for i in grass_count:
+		var pos: Vector3 = _sample(rng, 7.5, min_distance + 30.0)
+		var s: float = rng.randf_range(0.7, 1.5)
+		var basis := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s, s))
+		mm.set_instance_transform(i, Transform3D(basis, pos))
+
+	_grass.multimesh = mm
+	_grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## Меш пучка травы: три скрещённых квада с сужением кверху.
+func _make_grass_clump_mesh() -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	var uv := PackedVector2Array()
+
+	var h: float = grass_height
+	var w: float = 0.10
+
+	for k in 3:
+		var angle: float = float(k) * PI / 3.0
+		var dir := Vector3(cos(angle), 0.0, sin(angle)) * w
+		var base_index: int = verts.size()
+
+		# Четыре вершины: сужаемся кверху.
+		verts.append(-dir)
+		verts.append(dir)
+		verts.append(dir * 0.35 + Vector3.UP * h)
+		verts.append(-dir * 0.35 + Vector3.UP * h)
+
+		var n := Vector3(sin(angle), 0.35, -cos(angle)).normalized()
+		for _i in 4:
+			normals.append(n)
+		# Низ темнее, верх светлее — без текстур.
+		colors.append(Color(0.65, 0.70, 0.55))
+		colors.append(Color(0.65, 0.70, 0.55))
+		colors.append(Color(1.12, 1.18, 0.95))
+		colors.append(Color(1.12, 1.18, 0.95))
+		uv.append(Vector2(0, 1))
+		uv.append(Vector2(1, 1))
+		uv.append(Vector2(1, 0))
+		uv.append(Vector2(0, 0))
+
+		indices.append_array([
+			base_index, base_index + 1, base_index + 2,
+			base_index, base_index + 2, base_index + 3,
+		])
+
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_INDEX] = indices
+
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh

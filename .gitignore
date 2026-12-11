@@ -1,0 +1,17 @@
+# Godot
+.godot/
+*.translation
+
+# Сборки — в Releases, не в git
+build/
+*.exe
+*.pck
+*.zip
+
+# ОС
+.DS_Store
+Thumbs.db
+
+# Локальное
+*.log
+.import/

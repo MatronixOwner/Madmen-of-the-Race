@@ -1,0 +1,57 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches:
+      - main
+      - "arena/**"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Тег релиза (пусто — сборка без релиза)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: "4.7.2"
+
+jobs:
+  windows:
+    name: Экспорт Windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Проверка кода
+        uses: actions/checkout@v4
+
+      - name: Сборка (Godot + экспорт)
+        run: |
+          chmod +x ci/build.sh
+          ./ci/build.sh
+
+      - name: Загрузка артефакта
+        uses: actions/upload-artifact@v4
+        with:
+          name: MadmenOfTheRace-windows
+          path: build/windows/
+          retention-days: 30
+
+      - name: Публикация в Releases
+        if: startsWith(github.ref, 'refs/heads/arena/') || github.event.inputs.tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || format('build-{0}', github.run_number) }}
+          name: "Madmen of the Race — сборка ${{ github.run_number }}"
+          body: |
+            Сборка Windows x86_64.
+
+            Управление: W/S — газ и тормоз, A/D — руль,
+            Пробел — ручник, R — перевернуть, C — камера, F — дождь.
+          files: |
+            build/windows/*
+            shots/*
+          draft: false
+          prerelease: true

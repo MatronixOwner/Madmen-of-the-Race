@@ -1,0 +1,113 @@
+extends Node
+## Снимает набор скриншотов для проверки графики.
+## Запуск: godot --path . res://tools/screenshot.tscn -- --shots=3 --out=/tmp/shots
+##
+## Работает и в CI (через xvfb с программным рендером), и локально.
+
+var _out_dir: String = "user://shots"
+var _shots: int = 3
+var _frame_wait: int = 12
+var _shot_index: int = 0
+var _frame_counter: int = 0
+var _car: Vehicle
+var _camera: Camera3D
+var _rig: CameraRig
+var _main: Node3D
+
+
+func _ready() -> void:
+	_parse_args()
+	DirAccess.make_dir_recursive_absolute(_out_dir)
+	print("[screenshot] каталог: ", ProjectSettings.globalize_path(_out_dir))
+
+	_main = load("res://scenes/main.tscn").instantiate() as Node3D
+	add_child(_main)
+
+	_await_frame()
+
+
+func _parse_args() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--out="):
+			_out_dir = arg.trim_prefix("--out=")
+		elif arg.begins_with("--shots="):
+			_shots = int(arg.trim_prefix("--shots="))
+
+
+func _await_frame() -> void:
+	for _i in 8:
+		await get_tree().process_frame
+
+	_car = _main.get_node_or_null("CarPlayer") as Vehicle
+	_rig = _main.get_node_or_null("CameraRig") as CameraRig
+	if _rig != null:
+		_camera = _rig.get_node_or_null("SpringArm3D/Camera3D") as Camera3D
+
+	# Ставим машину на трассу и даём физике устояться.
+	await _settle()
+	await _capture_sequence()
+	quit_now()
+
+
+## Ждём, пока машина встанет на колёса.
+func _settle() -> void:
+	for _i in 90:
+		await get_tree().physics_frame
+
+
+func _capture_sequence() -> void:
+	# 1. Общий вид сзади
+	await _wait_frames(_frame_wait)
+	_save("01_rear_chase")
+
+	# 2. Вид сбоку — проверяем, что машина стоит на колёсах
+	if _rig != null:
+		_rig.mode = CameraRig.Mode.ORBIT
+		await _wait_frames(_frame_wait + 20)
+		_save("02_orbit_side")
+
+	# 3. Вид от капота — видно дорогу и разметку
+	if _rig != null:
+		_rig.mode = CameraRig.Mode.HOOD
+		await _wait_frames(_frame_wait)
+		_save("03_hood")
+
+	# 4. Свободная камера сбоку: самая полезная проверка геометрии
+	_spawn_free_camera(Vector3(7.0, 2.2, 6.0), Vector3.ZERO, "04_freecar")
+
+	# 5. Дорога общим планом
+	_spawn_free_camera(Vector3(28.0, 16.0, 34.0), Vector3.ZERO, "05_track_wide")
+
+
+func _spawn_free_camera(offset: Vector3, look_at_pos: Vector3, name: String) -> void:
+	var cam := Camera3D.new()
+	cam.fov = 62.0
+	cam.far = 2000.0
+	_main.add_child(cam)
+	var base: Vector3 = _car.global_position if _car != null else look_at_pos
+	cam.global_position = base + offset
+	cam.look_at(base + look_at_pos + Vector3.UP * 0.6, Vector3.UP)
+	cam.current = true
+	await _wait_frames(_frame_wait)
+	_save(name)
+	cam.queue_free()
+
+
+func _wait_frames(count: int) -> void:
+	for _i in count:
+		await get_tree().process_frame
+
+
+func _save(name: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img: Image = get_viewport().get_texture().get_image()
+	if img == null:
+		print("[screenshot] не удалось получить кадр для ", name)
+		return
+	var path: String = _out_dir.path_join("%s.png" % name)
+	var err: int = img.save_png(path)
+	print("[screenshot] %s -> %s (код %d)" % [name, path, err])
+
+
+func quit_now() -> void:
+	get_tree().quit()
