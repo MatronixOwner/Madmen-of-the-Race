@@ -19,9 +19,9 @@ const TEX_GRASS_CARD := "res://assets/textures/grass_card.png"
 ## Количество деревьев.
 @export var tree_count: int = 1100
 ## Высота ствола, м.
-@export var trunk_height: float = 4.2
+@export var trunk_height: float = 4.8
 ## Радиус кроны, м.
-@export var crown_radius: float = 1.9
+@export var crown_radius: float = 2.6
 ## Разброс по высоте.
 @export var height_jitter: float = 1.8
 
@@ -31,7 +31,7 @@ const TEX_GRASS_CARD := "res://assets/textures/grass_card.png"
 
 @export_group("Трава")
 ## Количество пучков травы (каждый — несколько квадов).
-@export var grass_count: int = 9000
+@export var grass_count: int = 14000
 ## Высота травинки, м.
 @export var grass_height: float = 0.42
 
@@ -129,8 +129,8 @@ func _build_trunks(rng: RandomNumberGenerator) -> void:
 		return
 
 	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.075
-	mesh.bottom_radius = 0.16
+	mesh.top_radius = 0.10
+	mesh.bottom_radius = 0.22
 	mesh.height = 1.0
 	mesh.radial_segments = 6
 	mesh.rings = 1
@@ -176,7 +176,7 @@ func _build_crowns(rng: RandomNumberGenerator) -> void:
 	material.set_shader_parameter("ambient_boost", 0.10)
 	card.surface_set_material(0, material)
 
-	var cards_per_tree: int = 6
+	var cards_per_tree: int = 10
 	var total: int = tree_count * cards_per_tree
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -189,7 +189,7 @@ func _build_crowns(rng: RandomNumberGenerator) -> void:
 		var pos: Vector3 = _sample(rng, min_distance, max_distance)
 		var h: float = trunk_height + rng.randf_range(-height_jitter, height_jitter)
 		var cr: float = crown_radius * rng.randf_range(0.8, 1.35)
-		var crown_center: Vector3 = pos + Vector3.UP * (h * 0.9)
+		var crown_center: Vector3 = pos + Vector3.UP * (h * 0.82)
 
 		# Свой оттенок на дерево
 		var hue: float = rng.randf_range(-0.10, 0.10)
@@ -203,12 +203,15 @@ func _build_crowns(rng: RandomNumberGenerator) -> void:
 			# Карты распределены по сфере, с наклоном — крона объёмная
 			var yaw: float = rng.randf() * TAU
 			var pitch: float = rng.randf_range(-0.7, 0.7)
-			var offset := Vector3(
-				rng.randf_range(-0.55, 0.55) * cr,
-				rng.randf_range(-0.35, 0.45) * cr,
-				rng.randf_range(-0.55, 0.55) * cr
-			)
-			var s: float = cr * rng.randf_range(1.15, 1.75)
+			# Карты по объёму шара: часть в центре, часть по оболочке
+			var dir := Vector3(
+				rng.randf_range(-1.0, 1.0),
+				rng.randf_range(-0.55, 1.0),
+				rng.randf_range(-1.0, 1.0)
+			).normalized()
+			var spread: float = cr * rng.randf_range(0.0, 0.62)
+			var offset: Vector3 = dir * spread
+			var s: float = cr * rng.randf_range(1.35, 2.0)
 			var basis := Basis(Vector3.UP, yaw)
 			basis = basis.rotated(basis.x, pitch)
 			basis = basis.scaled(Vector3(s, s * 1.05, s))
@@ -344,7 +347,7 @@ func _build_grass(rng: RandomNumberGenerator) -> void:
 	for i in grass_count:
 		# Трава растёт вплотную к дороге и дальше в поле
 		var pos: Vector3 = _sample(rng, 6.4, min_distance + 45.0)
-		var s: float = grass_height * rng.randf_range(0.75, 1.35) * 2.2
+		var s: float = grass_height * rng.randf_range(1.6, 3.0)
 		var base_yaw: float = rng.randf() * TAU
 		var shade: float = rng.randf_range(0.72, 1.08)
 
