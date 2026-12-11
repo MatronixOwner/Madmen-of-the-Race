@@ -1,0 +1,53 @@
+[gd_scene load_steps=9 format=3 uid="uid://bmain0mdr0000001"]
+
+[ext_resource type="Script" path="res://scripts/world/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/environment.tscn" id="2_env"]
+[ext_resource type="PackedScene" path="res://scenes/track.tscn" id="3_track"]
+[ext_resource type="PackedScene" path="res://scenes/car_player.tscn" id="4_car"]
+[ext_resource type="PackedScene" path="res://scenes/camera_rig.tscn" id="5_cam"]
+[ext_resource type="Script" path="res://scripts/world/weather.gd" id="6_weather"]
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="7_hud"]
+[ext_resource type="Shader" path="res://shaders/post_fx.gdshader" id="8_post"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_post"]
+shader = ExtResource("8_post")
+shader_parameter/vignette_strength = 0.55
+shader_parameter/vignette_softness = 0.55
+shader_parameter/aberration = 0.0016
+shader_parameter/grain_amount = 0.028
+shader_parameter/grain_speed = 12.0
+shader_parameter/edge_blur = 0.0
+shader_parameter/saturation = 1.08
+shader_parameter/contrast = 1.05
+shader_parameter/lift = 0.012
+shader_parameter/speed_blur = 0.0
+shader_parameter/speed_center_scale = 0.75
+
+[node name="Main" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="Environment" parent="." instance=ExtResource("2_env")]
+
+[node name="Track" parent="." instance=ExtResource("3_track")]
+
+[node name="CarPlayer" parent="." instance=ExtResource("4_car")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+
+[node name="CameraRig" parent="." instance=ExtResource("5_cam")]
+
+[node name="Weather" type="Node3D" parent="."]
+script = ExtResource("6_weather")
+
+[node name="PostFX" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="PostRect" type="ColorRect" parent="PostFX"]
+material = SubResource("ShaderMaterial_post")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="HUD" type="CanvasLayer" parent="."]
+layer = 2
+script = ExtResource("7_hud")
