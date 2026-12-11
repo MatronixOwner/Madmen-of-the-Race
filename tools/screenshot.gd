@@ -98,7 +98,7 @@ func _capture_sequence() -> void:
 	await _static_shot("02_side", Vector3(7.0, 1.5, 0.5), 0.8)
 	await _static_shot("03_front", Vector3(0.5, 1.6, -7.0), 0.8)
 	await _static_shot("04_above", Vector3(9.0, 9.0, 9.0), 0.6)
-	await _static_shot("05_hood_view", Vector3(0, 30.0, 0), 0.0)
+	await _static_shot("05_driver_eye", Vector3(0, 1.35, 6.0), 0.7)
 
 
 ## Статичная камера: offset от машины, смотрит на цель на высоте look_height.

@@ -252,8 +252,29 @@ func _build_asphalt() -> void:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh_node.mesh = mesh
 	mesh_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Материал задаём в коде: в сцене шейдер получал текстуры под
+	# именами *_tex, которых в шейдере нет, и дорога рисовалась чёрной.
+	mesh_node.material_override = _make_asphalt_material()
 
 	_build_asphalt_collision(verts, tri)
+
+
+## Материал асфальта с корректно привязанными текстурами.
+func _make_asphalt_material() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/asphalt.gdshader")
+	mat.set_shader_parameter("albedo_tex", load("res://assets/textures/asphalt_albedo.png"))
+	mat.set_shader_parameter("normal_tex", load("res://assets/textures/asphalt_normal.png"))
+	mat.set_shader_parameter("roughness_tex", load("res://assets/textures/asphalt_roughness.png"))
+	mat.set_shader_parameter("puddle_noise", load("res://assets/textures/puddle_noise.png"))
+	mat.set_shader_parameter("uv_scale", 0.35)
+	mat.set_shader_parameter("detail_scale", 3.7)
+	mat.set_shader_parameter("wetness", 0.0)
+	mat.set_shader_parameter("dry_tint", Color(1.0, 1.0, 1.02))
+	mat.set_shader_parameter("wet_tint", Color(0.16, 0.17, 0.18))
+	mat.set_shader_parameter("normal_strength", 0.85)
+	mat.set_shader_parameter("detail_fade_distance", 90.0)
+	return mat
 
 
 ## Коллизия дороги: один статический тримеш по тем же вершинам.

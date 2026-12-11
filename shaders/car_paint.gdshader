@@ -7,14 +7,14 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 uniform vec3 paint_color : source_color = vec3(0.55, 0.03, 0.05);
 uniform vec3 flake_color : source_color = vec3(0.85, 0.85, 0.9);
 
-uniform float metallic : hint_range(0.0, 1.0) = 0.72;
-uniform float roughness : hint_range(0.0, 1.0) = 0.28;
+uniform float metallic : hint_range(0.0, 1.0) = 0.55;
+uniform float roughness : hint_range(0.0, 1.0) = 0.32;
 uniform float clearcoat : hint_range(0.0, 1.0) = 1.0;
 uniform float clearcoat_roughness : hint_range(0.0, 1.0) = 0.06;
 
 // Металлические хлопья
 uniform float flake_scale : hint_range(10.0, 3000.0) = 1400.0;
-uniform float flake_strength : hint_range(0.0, 1.0) = 0.22;
+uniform float flake_strength : hint_range(0.0, 1.0) = 0.06;
 
 // Грязь по низу кузова
 uniform float dirt_amount : hint_range(0.0, 1.0) = 0.0;
@@ -66,7 +66,5 @@ void fragment() {
 	CLEARCOAT = clearcoat * (1.0 - dirt);
 	CLEARCOAT_ROUGHNESS = clamp(clearcoat_roughness + dirt * 0.4, 0.0, 1.0);
 
-	// Кромочная подсветка (эффект "мокрой" краски на изгибах)
-	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
-	EMISSION = flake_color * fresnel * 0.035;
+
 }

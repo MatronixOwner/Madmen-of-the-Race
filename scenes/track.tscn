@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://btrack01mdr0001"]
+[gd_scene load_steps=8 format=3 uid="uid://btrack01mdr0001"]
 
 [ext_resource type="Script" path="res://scripts/world/track.gd" id="1_track"]
 [ext_resource type="Shader" path="res://shaders/asphalt.gdshader" id="2_asphalt"]
@@ -10,26 +10,6 @@
 [ext_resource type="Texture2D" path="res://assets/textures/grass_albedo.png" id="12_grass"]
 [ext_resource type="Texture2D" path="res://assets/textures/grass_normal.png" id="13_grass_n"]
 [ext_resource type="Script" path="res://scripts/world/procedural_forest.gd" id="14_forest"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_asphalt"]
-render_priority = 0
-shader = ExtResource("2_asphalt")
-shader_parameter/albedo_tex = ExtResource("4_albedo")
-shader_parameter/normal_tex = ExtResource("5_normal")
-shader_parameter/roughness_tex = ExtResource("6_rough")
-shader_parameter/puddle_noise = ExtResource("7_puddle")
-shader_parameter/uv_scale = 0.35
-shader_parameter/detail_scale = 3.7
-shader_parameter/wetness = 0.0
-shader_parameter/puddle_amount = 0.55
-shader_parameter/puddle_threshold = 0.52
-shader_parameter/dry_tint = Color(0.34, 0.34, 0.35, 1)
-shader_parameter/wet_tint = Color(0.09, 0.095, 0.1, 1)
-shader_parameter/normal_strength = 1.0
-shader_parameter/detail_fade_distance = 90.0
-shader_parameter/ripple_strength = 0.0
-shader_parameter/ripple_speed = 6.0
-shader_parameter/ripple_scale = 22.0
 
 [sub_resource type="StandardMaterial3D" id="Material_ground"]
 albedo_color = Color(0.55, 0.58, 0.5, 1)
@@ -54,7 +34,6 @@ roughness = 0.55
 script = ExtResource("1_track")
 
 [node name="Asphalt" type="MeshInstance3D" parent="."]
-material_override = SubResource("ShaderMaterial_asphalt")
 
 [node name="Ground" type="CSGCombiner3D" parent="."]
 use_collision = true
