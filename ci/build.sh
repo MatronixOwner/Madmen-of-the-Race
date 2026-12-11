@@ -183,8 +183,9 @@ capture_shots() {
 		--rendering-driver opengl3 --resolution 1280x720 \
 		res://tools/screenshot.tscn -- --out=shots --shots=5 \
 		2>&1 | tee /tmp/shots.log | grep -E "shot|diag|ERROR|SHADER" | head -40
-	# Диагностику — в аннотацию, чтобы было видно без доступа к логам
-	grep -E "\[diag\]|\[shot\]" /tmp/shots.log | head -14 > /tmp/diag.txt || true
+	# Диагностику — в аннотацию, чтобы было видно без доступа к логам.
+	# Фильтр по простым ASCII-меткам, без скобок и спецсимволов.
+	grep -E "diag|shot" /tmp/shots.log | head -14 > /tmp/diag.txt || true
 	while IFS= read -r line; do
 		[ -n "$line" ] && echo "::warning title=diag::$line"
 	done < /tmp/diag.txt
