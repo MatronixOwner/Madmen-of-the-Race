@@ -1,0 +1,14 @@
+Forest/Trunks: instances=1100
+Forest/Crowns: instances=11000
+Forest/Bushes: instances=700
+Forest/Rocks: instances=300
+Forest/Grass: instances=14000
+car_to_centerline=0.56 m (полуширина дороги 6.0)
+asphalt: surfaces=1 size=(202.9788, 0.00001, 174.0443)
+asphalt_collision=true
+spawn: pos=(-0.090037, 0.558293, 0.038228) dist=0.56
+after settle: pos=(-0.03913, 0.557354, 0.018394) dist=0.56 vel=(0.065368, -0.000934, -0.025468)
+shot 01_rear cam=(7.056533, 2.057081, 0.481122) car=(0.056533, 0.557081, -0.018878) dist=7.2 err=0
+shot 02_side cam=(0.5994, 2.157081, -7.035579) car=(0.0994, 0.557081, -0.035579) dist=7.2 err=0
+shot 03_front cam=(9.138968, 9.55708, 8.949004) car=(0.138968, 0.557081, -0.050996) dist=15.6 err=0
+shot 04_above cam=(0.175492, 1.907081, 5.934774) car=(0.175492, 0.557081, -0.065226) dist=6.2 err=0
