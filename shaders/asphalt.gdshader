@@ -45,6 +45,7 @@ void fragment() {
 	ROUGHNESS = clamp(rough, 0.03, 1.0);
 	METALLIC = 0.0;
 	SPECULAR = mix(0.4, 0.7, wetness);
-	NORMAL_MAP = normalize(n.xy * normal_strength);
+	// NORMAL_MAP в Godot 4 — vec3 в тангентном пространстве
+	NORMAL_MAP = normalize(vec3(n.xy * normal_strength, n.z));
 	NORMAL_MAP_DEPTH = 1.0;
 }
