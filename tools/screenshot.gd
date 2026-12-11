@@ -43,10 +43,33 @@ func _await_frame() -> void:
 	if _rig != null:
 		_camera = _rig.get_node_or_null("SpringArm3D/Camera3D") as Camera3D
 
+	# Диагностика: что вообще построилось в мире.
+	_report_scene()
+
 	# Ставим машину на трассу и даём физике устояться.
 	await _settle()
 	await _capture_sequence()
 	quit_now()
+
+
+func _report_scene() -> void:
+	var forest := _main.get_node_or_null("Track/Forest")
+	if forest != null:
+		for child in forest.get_children():
+			if child is MultiMeshInstance3D:
+				var mm: MultiMeshInstance3D = child as MultiMeshInstance3D
+				var count: int = mm.multimesh.instance_count if mm.multimesh != null else -1
+				print("[diag] Forest/%s: instance_count=%d" % [child.name, count])
+	else:
+		print("[diag] Forest НЕ НАЙДЕН")
+
+	var asphalt := _main.get_node_or_null("Track/Asphalt") as MeshInstance3D
+	if asphalt != null and asphalt.mesh != null:
+		print("[diag] асфальт: поверхностей=%d, AABB=%s" % [
+			asphalt.mesh.get_surface_count(), str(asphalt.mesh.get_aabb().size)
+		])
+	else:
+		print("[diag] асфальт НЕ СОЗДАН")
 
 
 ## Ждём, пока машина встанет на колёса.
@@ -106,7 +129,13 @@ func _save(name: String) -> void:
 		return
 	var path: String = _out_dir.path_join("%s.png" % name)
 	var err: int = img.save_png(path)
-	print("[screenshot] %s -> %s (код %d)" % [name, path, err])
+	var cam := get_viewport().get_camera_3d()
+	var cam_pos: Vector3 = cam.global_position if cam != null else Vector3.ZERO
+	var cam_fwd: Vector3 = -cam.global_transform.basis.z if cam != null else Vector3.ZERO
+	var car_pos: Vector3 = _car.global_position if _car != null else Vector3.ZERO
+	print("[shot] %s | cam=%s fwd=%s | car=%s | d=%.1f | err=%d" % [
+		name, cam_pos, cam_fwd, car_pos, cam_pos.distance_to(car_pos), err
+	])
 
 
 func quit_now() -> void:

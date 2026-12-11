@@ -182,7 +182,9 @@ capture_shots() {
 	timeout 900 xvfb-run --auto-servernum ./godot --path . \
 		--rendering-driver opengl3 --resolution 1280x720 \
 		res://tools/screenshot.tscn -- --out=shots --shots=5 \
-		2>&1 | grep -E "screenshot|ERROR|SHADER" | head -40
+		2>&1 | tee /tmp/shots.log | grep -E "shot|diag|ERROR|SHADER" | head -40
+	# Диагностику — в аннотацию, чтобы было видно без доступа к логам
+	echo "::notice::$(grep -E '\[diag\]|\[shot\]' /tmp/shots.log | head -14 | tr '\n' '|')"
 	# godot создаёт .import рядом — в артефактах они не нужны
 	rm -f shots/*.import
 	local rc=${PIPESTATUS[0]}
