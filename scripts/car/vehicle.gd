@@ -298,10 +298,8 @@ func _update_visuals() -> void:
 		# системе координат. Порядок YXZ повторяет поведение настоящей стойки.
 		var yaw: float = w.steer_angle if w.steerable else 0.0
 		var spin: float = w.spin_angle()
-		node.rotation_order = Node3D.ROTATION_ORDER_YXZ
-		node.rotation = Vector3(0.0, yaw, 0.0)
-		# Прокрутка колеса вокруг собственной оси автомобиля (X).
-		node.rotation.x = spin
+		# Сначала рыскание (поворот руля), затем качение вокруг X.
+		node.rotation = Vector3(spin, yaw, 0.0)
 		var base: Vector3 = _wheel_base[i] if i < _wheel_base.size() else Vector3.ZERO
 		node.position = base + Vector3.UP * (w.compression * 0.35)
 

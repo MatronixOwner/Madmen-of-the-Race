@@ -45,6 +45,6 @@ void fragment() {
 	ROUGHNESS = clamp(rough, 0.03, 1.0);
 	METALLIC = 0.0;
 	SPECULAR = mix(0.4, 0.7, wetness);
-	NORMAL_MAP = n.xy * normal_strength * 0.5 + 0.5;
-	NORMAL_MAP_DEPTH = normal_strength;
+	NORMAL_MAP = normalize(n.xy * normal_strength);
+	NORMAL_MAP_DEPTH = 1.0;
 }
