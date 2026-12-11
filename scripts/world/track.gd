@@ -277,6 +277,8 @@ func _make_asphalt_material() -> StandardMaterial3D:
 	# UV заданы в метрах, поэтому масштаб переводит их в тайлы ~3 м
 	mat.uv1_scale = Vector3(0.35, 0.35, 1.0)
 	mat.texture_repeat = true
+	# albedo-текстуры Godot хранит в sRGB — без этого дорога выходит серой
+	mat.albedo_texture_force_srgb = true
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return mat
 
