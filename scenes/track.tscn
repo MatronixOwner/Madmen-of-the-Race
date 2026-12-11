@@ -12,15 +12,22 @@
 [ext_resource type="Script" path="res://scripts/world/procedural_forest.gd" id="14_forest"]
 
 [sub_resource type="StandardMaterial3D" id="Material_ground"]
-albedo_color = Color(0.55, 0.58, 0.5, 1)
+albedo_color = Color(1, 1, 1, 1)
 albedo_texture = ExtResource("12_grass")
 normal_enabled = true
 normal_texture = ExtResource("13_grass_n")
 roughness_texture_channel = 0
 roughness = 0.95
-uv1_scale = Vector3(120, 120, 120)
+uv1_scale = Vector3(90, 90, 90)
 uv1_triplanar = true
 uv1_world_triplanar = true
+detail_enabled = true
+detail_albedo = ExtResource("13_grass_n")
+detail_blend_mode = 1
+detail_uv_layer = 1
+uv2_scale = Vector3(11, 11, 11)
+uv2_triplanar = true
+uv2_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="Material_kerb"]
 albedo_color = Color(0.72, 0.72, 0.7, 1)

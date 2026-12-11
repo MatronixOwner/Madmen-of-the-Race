@@ -85,7 +85,7 @@ def make_asphalt(size: int, seed: int = 7) -> tuple[np.ndarray, np.ndarray, np.n
     # База тёмно-серая, зерно даёт заметный контраст
     # Значения в sRGB: реальный асфальт ~0.30, иначе после перевода
     # в линейное пространство получится почти чёрный.
-    base = 0.235 + large * 0.030 + grain * 0.150 + dust * 0.055
+    base = 0.300 + large * 0.035 + grain * 0.160 + dust * 0.060
     albedo = np.stack([base, base, base * 1.03], axis=-1)
 
     # Гравийная крошка: отдельные камешки, светлее фона
@@ -162,9 +162,9 @@ def make_grass(size: int, seed: int = 33) -> tuple[np.ndarray, np.ndarray, np.nd
     blades = fbm(size, 220, 2, seed + 2)  # травинки
 
     # Три оттенка: тёмная трава, светлая, сухая
-    dark = np.array([0.055, 0.115, 0.030])
-    light = np.array([0.16, 0.27, 0.075])
-    dry = np.array([0.30, 0.26, 0.10])
+    dark = np.array([0.105, 0.185, 0.055])
+    light = np.array([0.255, 0.385, 0.130])
+    dry = np.array([0.420, 0.370, 0.160])
 
     mix1 = np.clip(patches * 0.7 + clumps * 0.3, 0, 1)[..., None]
     albedo = dark + (light - dark) * mix1
